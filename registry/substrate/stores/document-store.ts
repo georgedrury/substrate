@@ -38,6 +38,12 @@ interface DocumentState extends DocumentSnapshot {
   setElementOrder: (order: string[]) => void
   /** Clone elements (the selection by default), offset and selected. Records its own undo step. */
   duplicateElements: (ids?: string[]) => void
+  /**
+   * Add copies of `items` (from a clipboard) on top, moved by `offset`, and
+   * select them. Ids are replaced, so pasting twice never clashes. Records its
+   * own undo step.
+   */
+  pasteElements: (items: DesignElement[], offset?: { x: number; y: number }) => void
 
   // Camera actions
   setCamera: (camera: Partial<Camera>) => void
@@ -161,6 +167,25 @@ export const useDocumentStore = create<DocumentState>()((set, get) => ({
         elements,
         elementOrder,
         selectedIds: new Set(copies),
+        past: [...s.past.slice(-(MAX_HISTORY - 1)), takeSnapshot(s)],
+        future: [],
+      }
+    }),
+
+  pasteElements: (items, offset = { x: 0, y: 0 }) =>
+    set((s) => {
+      if (items.length === 0) return s
+      const elements = { ...s.elements }
+      const pasted: string[] = []
+      for (const item of items) {
+        const id = generateId()
+        elements[id] = { ...item, id, x: item.x + offset.x, y: item.y + offset.y } as DesignElement
+        pasted.push(id)
+      }
+      return {
+        elements,
+        elementOrder: [...s.elementOrder, ...pasted],
+        selectedIds: new Set(pasted),
         past: [...s.past.slice(-(MAX_HISTORY - 1)), takeSnapshot(s)],
         future: [],
       }

@@ -43,9 +43,13 @@ function Canvas() {
 
 ## Features
 
-The hook automatically listens for ⌘C / ⌘X / ⌘V (Ctrl on Windows/Linux) and ignores shortcuts when the focus is inside an `<input>`, `<textarea>`, or `contentEditable` element. It writes to the system clipboard when the browser permits, falling back to an internal ref-based clipboard otherwise.
+⌘C, ⌘X and ⌘V (Ctrl on Windows and Linux) go through the browser's own copy, cut and paste events, so the system clipboard works without a permission prompt and data can be pasted into another tab. Focus inside an `<input>`, `<textarea>` or `contentEditable` element, or text selected on the page, keeps the browser's normal behaviour. If the system clipboard can't be used, what was copied in the page is kept in memory instead.
 
-Custom `serialize` and `deserialize` functions can be provided to support non-JSON data formats. The `dataType` option sets the clipboard MIME type key.
+Items are written as plain text and under the `dataType` format. Pass `serialize` and `deserialize` for your own format, and make `deserialize` throw for data that isn't yours: anything it rejects is ignored, so pasting text copied from elsewhere does nothing.
+
+The returned `copy`, `cut` and `paste` are for menu items. `paste` reads with the async clipboard API, which some browsers ask permission for; the keyboard shortcuts never do.
+
+The design canvas uses this through `useCanvasClipboard`, which `DesignCanvas` mounts for you: it tags its payload, checks it on paste, gives pasted elements new ids, and steps each paste of the same copy down and to the right.
 
 ## API
 
@@ -57,8 +61,8 @@ Custom `serialize` and `deserialize` functions can be provided to support non-JS
 | `onPaste` | `(items: T[]) => void` | — | Called with deserialized items when pasting |
 | `onCut` | `() => T[]` | `onCopy` | Return items to copy, then remove them |
 | `serialize` | `(items: T[]) => string` | `JSON.stringify` | Custom serialization |
-| `deserialize` | `(data: string) => T[]` | `JSON.parse` | Custom deserialization |
-| `dataType` | `string` | `"application/x-substrate-clipboard"` | Clipboard data type key |
+| `deserialize` | `(data: string) => T[]` | `JSON.parse` | Custom deserialization. Throw to reject data that isn't yours |
+| `dataType` | `string` | `"application/x-substrate+json"` | Clipboard format the items are stored under, next to plain text |
 | `disabled` | `boolean` | `false` | Disable the hook |
 
 ### Returns

@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react"
 import { useCanvasRenderer } from "@/hooks/substrate/use-canvas-renderer"
 import { useCanvasInteraction } from "@/hooks/substrate/use-canvas-interaction"
 import { useKeyboardShortcuts } from "@/hooks/substrate/use-keyboard-shortcuts"
+import { useCanvasClipboard } from "@/hooks/substrate/use-canvas-clipboard"
 import { useToolStore } from "@/stores/substrate/tool-store"
 import { useDocumentStore } from "@/stores/substrate/document-store"
 import type { Handle } from "@/lib/substrate/types"
@@ -50,6 +51,7 @@ export function DesignCanvas() {
 	})
 
 	useKeyboardShortcuts()
+	useCanvasClipboard()
 
 	// React attaches wheel listeners as passive, so preventDefault() there
 	// can't stop the browser's own pinch-zoom or page scroll. Attach natively.

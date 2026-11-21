@@ -1,0 +1,32 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "use-canvas-clipboard",
+  "title": "useCanvasClipboard",
+  "author": "George Drury <info@georgedrury.co.uk>",
+  "description": "Copy, cut and paste for the design canvas through the system clipboard. Pasted elements get new ids, sit on top and are selected, and each paste of the same copy steps down and right.",
+  "registryDependencies": [
+    "https://substrate.georgedrury.co.uk/r/document-store",
+    "https://substrate.georgedrury.co.uk/r/use-clipboard",
+    "https://substrate.georgedrury.co.uk/r/types"
+  ],
+  "files": [
+    {
+      "path": "registry/substrate/hooks/use-canvas-clipboard.ts",
+      "content": "\"use client\"\n\nimport { useRef } from \"react\"\nimport { useDocumentStore } from \"@/stores/substrate/document-store\"\nimport { useClipboard } from \"./use-clipboard\"\nimport type { DesignElement } from \"@/lib/substrate/types\"\n\n// Each paste of the same copy lands this much further down and to the right\nconst PASTE_OFFSET = 20\nconst PAYLOAD_TYPE = \"substrate/design-elements\"\nconst CLIPBOARD_FORMAT = \"application/x-substrate-design+json\"\n\ntype Payload = { type: typeof PAYLOAD_TYPE; elements: DesignElement[] }\n\nfunction serialize(elements: DesignElement[]): string {\n\tconst payload: Payload = { type: PAYLOAD_TYPE, elements }\n\treturn JSON.stringify(payload)\n}\n\n// Anything that isn't a payload we wrote (text copied from elsewhere, other\n// JSON) is rejected, so pasting it into the canvas does nothing\nfunction deserialize(data: string): DesignElement[] {\n\tconst parsed: unknown = JSON.parse(data)\n\tif (typeof parsed !== \"object\" || parsed === null) throw new Error(\"not a payload\")\n\tconst payload = parsed as Partial<Payload>\n\tif (payload.type !== PAYLOAD_TYPE || !Array.isArray(payload.elements)) throw new Error(\"not a payload\")\n\tconst valid = payload.elements.every(\n\t\t(el) =>\n\t\t\ttypeof el === \"object\" &&\n\t\t\tel !== null &&\n\t\t\ttypeof el.type === \"string\" &&\n\t\t\t[el.x, el.y, el.width, el.height].every((n) => typeof n === \"number\" && Number.isFinite(n)),\n\t)\n\tif (!valid) throw new Error(\"malformed elements\")\n\treturn payload.elements\n}\n\n// The selection, back to front, so pasted copies keep their stacking order\nfunction selectedInOrder(): DesignElement[] {\n\tconst { elements, elementOrder, selectedIds } = useDocumentStore.getState()\n\treturn elementOrder.filter((id) => selectedIds.has(id)).map((id) => elements[id])\n}\n\n/**\n * Copy, cut and paste for the design canvas. Pasted elements get new ids, sit\n * on top, are selected, and step down and right on each paste of the same copy\n * (a paste straight after cut lands in place). Text fields and selected page\n * text keep the browser's own behaviour.\n */\nexport function useCanvasClipboard() {\n\t// Pastes since the last copy or cut\n\tconst pastes = useRef(0)\n\n\treturn useClipboard<DesignElement>({\n\t\tonCopy: () => {\n\t\t\tconst items = selectedInOrder()\n\t\t\tif (items.length > 0) pastes.current = 0\n\t\t\treturn items\n\t\t},\n\t\tonCut: () => {\n\t\t\tconst items = selectedInOrder()\n\t\t\tif (items.length === 0) return items\n\t\t\tconst { pushSnapshot, deleteElements, deselectAll } = useDocumentStore.getState()\n\t\t\tpushSnapshot()\n\t\t\tdeleteElements(items.map((el) => el.id))\n\t\t\tdeselectAll()\n\t\t\t// The first paste after a cut puts the elements back where they were\n\t\t\tpastes.current = -1\n\t\t\treturn items\n\t\t},\n\t\tonPaste: (items) => {\n\t\t\tpastes.current += 1\n\t\t\tconst step = pastes.current * PASTE_OFFSET\n\t\t\tuseDocumentStore.getState().pasteElements(items, { x: step, y: step })\n\t\t},\n\t\tserialize,\n\t\tdeserialize,\n\t\tdataType: CLIPBOARD_FORMAT,\n\t})\n}\n",
+      "type": "registry:hook",
+      "target": "hooks/substrate/use-canvas-clipboard.ts"
+    }
+  ],
+  "meta": {
+    "lineage": [
+      {
+        "name": "Substrate"
+      }
+    ]
+  },
+  "categories": [
+    "substrate",
+    "canvas"
+  ],
+  "type": "registry:hook"
+}

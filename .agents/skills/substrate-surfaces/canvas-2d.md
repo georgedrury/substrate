@@ -93,6 +93,7 @@ See the `wire-interactions` skill for the full state machine. Key patterns:
 - Drag on selected element → move
 - Drag on resize handle → resize
 - Drag on the rotate handle → rotate (Shift snaps to 15°)
+- ⌘C, ⌘X, ⌘V copy, cut and paste the selection through the system clipboard (`useCanvasClipboard`, mounted by `DesignCanvas`). Pasted copies get new ids, sit on top and are selected; each paste of the same copy steps 20 down and right, and a paste straight after a cut lands in place. The store's `pasteElements(items, offset)` does the same for your own menus
 - Moving and resizing snap to other elements' edges and centres, with red guide lines, and to the grid when it is showing. Hold Cmd or Ctrl to place freely; `toggleSnapping()` in the store turns it off. Rotated shapes snap when moved but not when resized
 - Drag with shape tool → create new element
 - Middle-click or hand tool → pan

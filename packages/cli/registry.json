@@ -452,6 +452,36 @@
       ]
     },
     {
+      "name": "use-canvas-clipboard",
+      "type": "registry:hook",
+      "title": "useCanvasClipboard",
+      "description": "Copy, cut and paste for the design canvas through the system clipboard. Pasted elements get new ids, sit on top and are selected, and each paste of the same copy steps down and right.",
+      "author": "George Drury <info@georgedrury.co.uk>",
+      "categories": [
+        "substrate",
+        "canvas"
+      ],
+      "registryDependencies": [
+        "https://substrate.georgedrury.co.uk/r/document-store",
+        "https://substrate.georgedrury.co.uk/r/use-clipboard",
+        "https://substrate.georgedrury.co.uk/r/types"
+      ],
+      "meta": {
+        "lineage": [
+          {
+            "name": "Substrate"
+          }
+        ]
+      },
+      "files": [
+        {
+          "path": "registry/substrate/hooks/use-canvas-clipboard.ts",
+          "type": "registry:hook",
+          "target": "hooks/substrate/use-canvas-clipboard.ts"
+        }
+      ]
+    },
+    {
       "name": "use-keyboard-shortcuts",
       "type": "registry:hook",
       "title": "useKeyboardShortcuts",
@@ -499,7 +529,8 @@
         "https://substrate.georgedrury.co.uk/r/use-canvas-interaction",
         "https://substrate.georgedrury.co.uk/r/use-keyboard-shortcuts",
         "https://substrate.georgedrury.co.uk/r/document-store",
-        "https://substrate.georgedrury.co.uk/r/types"
+        "https://substrate.georgedrury.co.uk/r/types",
+        "https://substrate.georgedrury.co.uk/r/use-canvas-clipboard"
       ],
       "cssVars": {
         "theme": {

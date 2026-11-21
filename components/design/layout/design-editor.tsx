@@ -29,11 +29,9 @@ import {
 	CommandShortcut,
 } from "@/registry/substrate/components/command-palette"
 import { ShortcutOverlay } from "@/registry/substrate/components/shortcut-overlay"
-import { toast } from "@/registry/substrate/components/toast"
 import {
 	createKeyboardShortcuts,
 } from "@/registry/substrate/lib/keyboard-shortcuts"
-import { useClipboard } from "@/registry/substrate/hooks/use-clipboard"
 
 import {
 	RiCursorLine,
@@ -47,7 +45,6 @@ import {
 	RiFocus3Line,
 } from "@remixicon/react"
 
-import type { DesignElement } from "@/registry/substrate/types"
 
 // ── Shortcut definitions ──
 
@@ -90,47 +87,10 @@ const SHORTCUT_GROUPS = [
 	},
 ]
 
-// ── Clipboard hook wiring ──
-
-function useEditorClipboard() {
-	const elements = useDocumentStore((s) => s.elements)
-	const selectedIds = useDocumentStore((s) => s.selectedIds)
-	const addElement = useDocumentStore((s) => s.addElement)
-	const deleteElements = useDocumentStore((s) => s.deleteElements)
-	const pushSnapshot = useDocumentStore((s) => s.pushSnapshot)
-	const select = useDocumentStore((s) => s.select)
-
-	useClipboard<DesignElement>({
-		onCopy: () => {
-			const items = [...selectedIds].map((id) => elements[id]).filter(Boolean)
-			if (items.length > 0) toast.info(`Copied ${items.length} element${items.length > 1 ? "s" : ""}`)
-			return items
-		},
-		onPaste: (items) => {
-			pushSnapshot()
-			const newIds: string[] = []
-			for (const item of items) {
-				const id = crypto.randomUUID()
-				newIds.push(id)
-				addElement({ ...item, id, x: item.x + 20, y: item.y + 20 } as DesignElement)
-			}
-			select(newIds)
-			toast.info(`Pasted ${items.length} element${items.length > 1 ? "s" : ""}`)
-		},
-		onCut: () => {
-			const items = [...selectedIds].map((id) => elements[id]).filter(Boolean)
-			pushSnapshot()
-			deleteElements([...selectedIds])
-			toast.info(`Cut ${items.length} element${items.length > 1 ? "s" : ""}`)
-			return items
-		},
-	})
-}
-
 // ── Keyboard shortcuts wiring ──
 
 // DesignCanvas already installs the core shortcuts (tools, undo and redo,
-// delete, duplicate, select all, zoom), so registering them again here would
+// delete, duplicate, select all, zoom) and copy, cut and paste, so registering them again here would
 // run each twice. Only what the canvas doesn't cover is added.
 function useEditorShortcuts() {
 	const toggleGrid = useDocumentStore((s) => s.toggleGrid)
@@ -272,7 +232,6 @@ function EditorLayout() {
 	const rightPanelOpen = usePanelStore((s) => s.rightPanelOpen)
 
 	useEditorShortcuts()
-	useEditorClipboard()
 
 	return (
 		<div className="flex h-screen w-screen flex-col overflow-hidden">
