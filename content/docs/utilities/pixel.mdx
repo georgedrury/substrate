@@ -1,0 +1,33 @@
+---
+title: Pixel
+description: Pure helpers for pixel images stored as flat colour arrays.
+---
+
+## Install
+
+```bash
+npx shadcn@latest add https://substrate.georgedrury.co.uk/r/pixel
+```
+
+## Usage
+
+A pixel image is a flat, row-major array of `width * height` cells. Each cell is a CSS colour, or `null` for transparent. Every helper returns a new array and leaves the one you pass alone, so results go straight into React state and onto an undo stack. A helper that changes nothing returns the array it was given, so React can skip the render.
+
+```ts
+import { createPixels, setPixels, floodFill, lineCells } from "@/lib/substrate/pixel"
+
+let pixels = createPixels(32, 32)
+pixels = setPixels(pixels, 32, 32, lineCells({ x: 2, y: 2 }, { x: 20, y: 9 }), "#ef4444")
+pixels = floodFill(pixels, 32, 32, 0, 0, "#0ea5e9")
+```
+
+| Function | Purpose |
+| --- | --- |
+| `createPixels(width, height, fill?)` | A new image, transparent unless `fill` is given |
+| `getPixel(pixels, width, x, y)` | The colour of one cell |
+| `setPixels(pixels, width, height, cells, colour)` | Paint cells; `null` erases. Cells outside the image are skipped |
+| `lineCells(from, to)` | Every cell on the line between two cells, both ends included |
+| `floodFill(pixels, width, height, x, y, colour)` | Fill the matching region around a cell, through edges but not corners |
+| `usedColours(pixels)` | The distinct colours, most used first |
+| `pixelsToCanvas(pixels, width, height, scale?)` | Draw onto a new canvas for exporting with `toDataURL` or `toBlob` |
+| `inBounds(x, y, width, height)` | Whether a cell is inside the image |

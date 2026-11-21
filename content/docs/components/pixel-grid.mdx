@@ -1,0 +1,71 @@
+---
+title: Pixel grid
+description: Zoomable pixel canvas for sprite, icon and tile editors.
+---
+
+## Install
+
+```bash
+npx shadcn@latest add https://substrate.georgedrury.co.uk/r/pixel-grid
+```
+
+This also installs the [pixel helpers](/docs/utilities/pixel).
+
+## Examples
+
+### Default
+
+<ComponentPreview name="pixel-grid-demo" />
+
+## Usage
+
+The grid draws an image and reports strokes; your code decides what a stroke does, so pencil, eraser, fill and colour picker are all a few lines each. Keep the pixels in state and push an undo snapshot when a stroke starts.
+
+```tsx
+import { PixelGrid, type PixelGridStroke } from "@/components/substrate/pixel-grid"
+import { createPixels, floodFill, setPixels } from "@/lib/substrate/pixel"
+
+const [pixels, setPixelsState] = useState(() => createPixels(32, 32))
+
+function handleStroke({ cells, phase }: PixelGridStroke) {
+  if (phase === "start") pushSnapshot(pixels)
+  if (phase === "end" || cells.length === 0) return
+  setPixelsState((current) => setPixels(current, 32, 32, cells, colour))
+}
+
+<PixelGrid width={32} height={32} pixels={pixels} cellSize={16} onStroke={handleStroke} />
+```
+
+Pointer moves arrive far apart during a fast drag, so each `move` stroke already contains every cell on the line from the previous one. Transparent cells (`null`) show a checkerboard. Lines between cells appear once cells are 8px or larger.
+
+### Keyboard
+
+Focus the grid, then use the arrow keys to move the cursor (hold Shift to move four cells) and Space or Enter to paint the cell under it. Each key press is a whole stroke, with a `start` and an `end`.
+
+### Zoom
+
+`cellSize` is the zoom: the on-screen size of one cell in CSS pixels. The canvas is drawn at the device's pixel ratio and scaled without smoothing, so pixels stay sharp at every size. Put the grid in a scrolling container when it can grow larger than the space it sits in.
+
+## Theme variables
+
+| Variable | Fallback | Description |
+| --- | --- | --- |
+| `--pixel-grid-line` | `--border` | Lines between cells |
+| `--pixel-grid-check` | `--muted` | Dark squares of the transparency checkerboard |
+| `--pixel-grid-background` | `--background` | Light squares of the checkerboard |
+| `--pixel-grid-cursor` | `--foreground` | Outline of the cell under the cursor |
+
+The grid reads these when it draws and repaints when the theme changes.
+
+## Props
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `width` | `number` | — | Cells across |
+| `height` | `number` | — | Cells down |
+| `pixels` | `(string \| null)[]` | — | Row-major colours, `width * height` long. `null` is transparent |
+| `cellSize` | `number` | `16` | On-screen size of a cell in CSS pixels |
+| `showGrid` | `boolean` | `true` | Draw lines between cells (from 8px cells) |
+| `onStroke` | `({ cells, phase }) => void` | — | Called with `phase` `"start"`, `"move"` and `"end"` |
+| `onHover` | `(cell \| null) => void` | — | The cell under the pointer or keyboard cursor |
+| `disabled` | `boolean` | `false` | Ignores pointer and keys |

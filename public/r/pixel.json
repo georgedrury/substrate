@@ -1,0 +1,29 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "pixel",
+  "title": "Pixel",
+  "author": "George Drury <info@georgedrury.co.uk>",
+  "description": "Pure helpers for pixel images stored as flat colour arrays: paint cells, draw lines between cells, flood fill, count colours and export to a canvas.",
+  "files": [
+    {
+      "path": "registry/substrate/lib/pixel.ts",
+      "content": "/**\n * Pixel image helpers.\n *\n * An image is a flat, row-major array of cells, `width * height` long. Each\n * cell is a CSS colour, or `null` for a transparent cell. Every function here\n * is pure: it returns a new array and never changes the one it was given, so\n * results can go straight into React state and onto an undo stack.\n */\n\nexport type Pixel = string | null\n\nexport type Cell = { x: number; y: number }\n\nexport function createPixels(width: number, height: number, fill: Pixel = null): Pixel[] {\n\treturn Array.from({ length: width * height }, () => fill)\n}\n\nexport function inBounds(x: number, y: number, width: number, height: number): boolean {\n\treturn x >= 0 && y >= 0 && x < width && y < height\n}\n\nexport function getPixel(pixels: Pixel[], width: number, x: number, y: number): Pixel {\n\treturn pixels[y * width + x] ?? null\n}\n\n/** Paint cells, skipping any outside the image. Returns the original array when nothing changes. */\nexport function setPixels(\n\tpixels: Pixel[],\n\twidth: number,\n\theight: number,\n\tcells: Cell[],\n\tcolour: Pixel,\n): Pixel[] {\n\tlet next: Pixel[] | null = null\n\tfor (const { x, y } of cells) {\n\t\tif (!inBounds(x, y, width, height)) continue\n\t\tconst index = y * width + x\n\t\tif (pixels[index] === colour) continue\n\t\tnext ??= pixels.slice()\n\t\tnext[index] = colour\n\t}\n\treturn next ?? pixels\n}\n\n/**\n * Every cell on the straight line between two cells, both ends included\n * (Bresenham). Pointer events arrive far apart during a fast drag, so strokes\n * join consecutive positions with this to avoid gaps.\n */\nexport function lineCells(from: Cell, to: Cell): Cell[] {\n\tconst cells: Cell[] = []\n\tlet { x, y } = from\n\tconst dx = Math.abs(to.x - x)\n\tconst dy = -Math.abs(to.y - y)\n\tconst sx = x < to.x ? 1 : -1\n\tconst sy = y < to.y ? 1 : -1\n\tlet error = dx + dy\n\tfor (;;) {\n\t\tcells.push({ x, y })\n\t\tif (x === to.x && y === to.y) break\n\t\tconst doubled = 2 * error\n\t\tif (doubled >= dy) {\n\t\t\terror += dy\n\t\t\tx += sx\n\t\t}\n\t\tif (doubled <= dx) {\n\t\t\terror += dx\n\t\t\ty += sy\n\t\t}\n\t}\n\treturn cells\n}\n\n/**\n * Fill the region of matching cells around (x, y) with a colour, through\n * edges but not corners (4-connected). Returns the original array when the\n * start is outside the image or already that colour.\n */\nexport function floodFill(\n\tpixels: Pixel[],\n\twidth: number,\n\theight: number,\n\tx: number,\n\ty: number,\n\tcolour: Pixel,\n): Pixel[] {\n\tif (!inBounds(x, y, width, height)) return pixels\n\tconst target = getPixel(pixels, width, x, y)\n\tif (target === colour) return pixels\n\n\tconst next = pixels.slice()\n\tconst stack = [y * width + x]\n\twhile (stack.length > 0) {\n\t\tconst index = stack.pop() as number\n\t\tif (next[index] !== target) continue\n\t\tnext[index] = colour\n\t\tconst cx = index % width\n\t\tconst cy = (index - cx) / width\n\t\tif (cx > 0) stack.push(index - 1)\n\t\tif (cx < width - 1) stack.push(index + 1)\n\t\tif (cy > 0) stack.push(index - width)\n\t\tif (cy < height - 1) stack.push(index + width)\n\t}\n\treturn next\n}\n\n/** The distinct colours in an image, most used first */\nexport function usedColours(pixels: Pixel[]): string[] {\n\tconst counts = new Map<string, number>()\n\tfor (const pixel of pixels) {\n\t\tif (pixel) counts.set(pixel, (counts.get(pixel) ?? 0) + 1)\n\t}\n\treturn [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([colour]) => colour)\n}\n\n/**\n * Draw an image onto a new canvas, each cell `scale` pixels square, for\n * exporting as PNG. Transparent cells stay transparent. Browser only.\n */\nexport function pixelsToCanvas(pixels: Pixel[], width: number, height: number, scale = 1): HTMLCanvasElement {\n\tconst canvas = document.createElement(\"canvas\")\n\tcanvas.width = width * scale\n\tcanvas.height = height * scale\n\tconst ctx = canvas.getContext(\"2d\")\n\tif (!ctx) return canvas\n\tfor (let y = 0; y < height; y++) {\n\t\tfor (let x = 0; x < width; x++) {\n\t\t\tconst pixel = pixels[y * width + x]\n\t\t\tif (!pixel) continue\n\t\t\tctx.fillStyle = pixel\n\t\t\tctx.fillRect(x * scale, y * scale, scale, scale)\n\t\t}\n\t}\n\treturn canvas\n}\n",
+      "type": "registry:lib",
+      "target": "lib/substrate/pixel.ts"
+    }
+  ],
+  "meta": {
+    "example": "const next = floodFill(pixels, width, height, x, y, colour)",
+    "lineage": [
+      {
+        "name": "Substrate"
+      }
+    ]
+  },
+  "categories": [
+    "substrate",
+    "lib",
+    "canvas"
+  ],
+  "type": "registry:lib"
+}

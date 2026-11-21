@@ -1,0 +1,61 @@
+---
+title: Code area
+description: Monospace code field with line numbers and error markers.
+---
+
+## Install
+
+```bash
+npx shadcn@latest add https://substrate.georgedrury.co.uk/r/code-area
+```
+
+## Examples
+
+### Default
+
+<ComponentPreview name="code-area-demo" />
+
+## Usage
+
+Edit the JSON above to break it, and the line with the problem is marked. `CodeArea` is a plain textarea with a gutter: no syntax highlighting and no dependencies, which suits shader playgrounds, expression fields and config editors. Reach for a full editor such as CodeMirror when you need highlighting, completion or very large files.
+
+```tsx
+import { CodeArea } from "@/components/substrate/code-area"
+
+<CodeArea
+  className="h-80"
+  value={source}
+  onChange={setSource}
+  errors={[{ line: 12, message: "'colr' : undeclared identifier" }]}
+  language="GLSL"
+/>
+```
+
+The field fills the height you give it. Lines don't wrap; scroll sideways for long ones.
+
+### Keys
+
+| Key | Does |
+| --- | --- |
+| Tab | Indents by `tabSize` spaces |
+| Shift + Tab | Removes one indent from the current line |
+| Enter | Starts the new line at the current line's indent |
+| Escape, then Tab | Moves focus out of the field, so it never traps the keyboard |
+
+Indenting goes through the browser's own editing, so ⌘Z and Ctrl+Z undo it like typing.
+
+### Errors
+
+Each error marks its line in the gutter and behind the code. The first one is shown under the code, announced to screen readers, with a count of the rest. Map your compiler's or parser's messages to 1-based line numbers, as the demo does for `JSON.parse`.
+
+## Props
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `value` | `string` | — | The code |
+| `onChange` | `(value: string) => void` | — | Called on every edit |
+| `errors` | `{ line: number, message: string }[]` | `[]` | Problems to mark, with 1-based lines |
+| `tabSize` | `number` | `2` | Spaces inserted by Tab |
+| `language` | `string` | — | Shown in the footer when there are no errors |
+| `readOnly` | `boolean` | `false` | Prevents editing |
+| `placeholder` | `string` | — | Shown when empty |

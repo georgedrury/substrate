@@ -2096,6 +2096,134 @@
       ]
     },
     {
+      "name": "pixel",
+      "type": "registry:lib",
+      "title": "Pixel",
+      "description": "Pure helpers for pixel images stored as flat colour arrays: paint cells, draw lines between cells, flood fill, count colours and export to a canvas.",
+      "author": "George Drury <info@georgedrury.co.uk>",
+      "categories": [
+        "substrate",
+        "lib",
+        "canvas"
+      ],
+      "meta": {
+        "example": "const next = floodFill(pixels, width, height, x, y, colour)",
+        "lineage": [
+          {
+            "name": "Substrate"
+          }
+        ]
+      },
+      "files": [
+        {
+          "path": "registry/substrate/lib/pixel.ts",
+          "type": "registry:lib",
+          "target": "lib/substrate/pixel.ts"
+        }
+      ]
+    },
+    {
+      "name": "pixel-grid",
+      "type": "registry:ui",
+      "title": "Pixel Grid",
+      "description": "Zoomable pixel canvas for sprite, icon and tile editors. Reports strokes with gaps filled, shows a hover cursor and works with the keyboard.",
+      "author": "George Drury <info@georgedrury.co.uk>",
+      "categories": [
+        "substrate",
+        "ui",
+        "canvas"
+      ],
+      "cssVars": {
+        "theme": {
+          "color-pixel-grid-line": "var(--pixel-grid-line, var(--color-border))",
+          "color-pixel-grid-check": "var(--pixel-grid-check, var(--color-muted))",
+          "color-pixel-grid-cursor": "var(--pixel-grid-cursor, var(--color-foreground))"
+        },
+        "light": {},
+        "dark": {}
+      },
+      "meta": {
+        "example": "<PixelGrid width={16} height={16} pixels={pixels} cellSize={24} onStroke={paint} />",
+        "lineage": [
+          {
+            "name": "Substrate"
+          }
+        ]
+      },
+      "files": [
+        {
+          "path": "registry/substrate/components/pixel-grid.tsx",
+          "type": "registry:ui",
+          "target": "components/substrate/pixel-grid.tsx"
+        }
+      ],
+      "registryDependencies": [
+        "https://substrate.georgedrury.co.uk/r/pixel"
+      ]
+    },
+    {
+      "name": "code-area",
+      "type": "registry:ui",
+      "title": "Code Area",
+      "description": "Monospace code field with line numbers and error markers. Tab indents, Enter keeps the indent, and both stay in the browser's undo history.",
+      "author": "George Drury <info@georgedrury.co.uk>",
+      "categories": [
+        "substrate",
+        "ui",
+        "form"
+      ],
+      "meta": {
+        "example": "<CodeArea value={source} onChange={setSource} errors={[{ line: 4, message: \"Unknown identifier\" }]} language=\"GLSL\" />",
+        "lineage": [
+          {
+            "name": "Substrate"
+          }
+        ]
+      },
+      "files": [
+        {
+          "path": "registry/substrate/components/code-area.tsx",
+          "type": "registry:ui",
+          "target": "components/substrate/code-area.tsx"
+        }
+      ]
+    },
+    {
+      "name": "waveform",
+      "type": "registry:ui",
+      "title": "Waveform",
+      "description": "Oscilloscope and frequency spectrum for Web Audio, drawn from an AnalyserNode in its own frame loop, or a fixed set of samples with a playhead.",
+      "author": "George Drury <info@georgedrury.co.uk>",
+      "categories": [
+        "substrate",
+        "ui",
+        "visualization"
+      ],
+      "cssVars": {
+        "theme": {
+          "color-waveform-line": "var(--waveform-line, var(--color-foreground))",
+          "color-waveform-playhead": "var(--waveform-playhead, var(--color-primary))"
+        },
+        "light": {},
+        "dark": {}
+      },
+      "meta": {
+        "example": "<Waveform analyser={analyser} mode=\"spectrum\" />",
+        "lineage": [
+          {
+            "name": "Substrate"
+          }
+        ]
+      },
+      "files": [
+        {
+          "path": "registry/substrate/components/waveform.tsx",
+          "type": "registry:ui",
+          "target": "components/substrate/waveform.tsx"
+        }
+      ]
+    },
+    {
       "name": "image-picker",
       "type": "registry:ui",
       "title": "Image Picker",

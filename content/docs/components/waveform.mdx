@@ -1,0 +1,63 @@
+---
+title: Waveform
+description: Oscilloscope and frequency spectrum for Web Audio.
+---
+
+## Install
+
+```bash
+npx shadcn@latest add https://substrate.georgedrury.co.uk/r/waveform
+```
+
+## Examples
+
+### Default
+
+<ComponentPreview name="waveform-demo" />
+
+## Usage
+
+Connect a Web Audio `AnalyserNode` and pass it in. The waveform draws every frame in its own loop, so live audio never re-renders your React tree.
+
+```tsx
+import { Waveform } from "@/components/substrate/waveform"
+
+const analyser = context.createAnalyser()
+analyser.fftSize = 2048
+output.connect(analyser)
+
+<Waveform analyser={analyser} />
+<Waveform analyser={analyser} mode="spectrum" bars={64} />
+```
+
+Browsers only allow audio to start after a click or key press, so create the `AudioContext` in a handler, as the demo's Play button does, and pass `null` until then. A flat line shows meanwhile.
+
+### Fixed samples
+
+For a recorded or decoded clip, pass the samples instead, from -1 to 1. Long clips are drawn as a peak per pixel column, so nothing is lost when the clip has more samples than the waveform has pixels. Add `playhead` (0 to 1) to mark the playback position.
+
+```tsx
+const samples = audioBuffer.getChannelData(0)
+
+<Waveform data={samples} playhead={currentTime / audioBuffer.duration} />
+```
+
+## Theme variables
+
+| Variable | Fallback | Description |
+| --- | --- | --- |
+| `--waveform-line` | `--foreground` | The wave and the spectrum bars |
+| `--waveform-axis` | `--border` | The centre line |
+| `--waveform-playhead` | `--primary` | The playhead over fixed samples |
+
+## Props
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `analyser` | `AnalyserNode \| null` | — | Draw live from this analyser |
+| `data` | `ArrayLike<number> \| null` | — | Fixed samples from -1 to 1, when there is no analyser |
+| `mode` | `"wave" \| "spectrum"` | `"wave"` | Oscilloscope, or frequency bars (live only) |
+| `playhead` | `number` | — | Position from 0 to 1 over `data` |
+| `bars` | `number` | `48` | Bars in spectrum mode |
+
+The height comes from your class (`h-24` by default); the width fills the container.

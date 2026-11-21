@@ -23,6 +23,7 @@
 		"alignment-controls",
 		"history-controls",
 		"xy-pad",
+		"code-area",
 		"colour-picker",
 		"swatch-palette",
 		"image-picker",
@@ -40,6 +41,8 @@
 		"toast",
 		"node",
 		"timeline",
+		"waveform",
+		"pixel-grid",
 		"gallery"
 	]
 }
