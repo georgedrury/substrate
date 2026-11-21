@@ -34,7 +34,7 @@ Lightweight undo/redo stack using refs for performance. Stores snapshots, not di
 
 **Returns**: `pushSnapshot`, `undo`, `redo`, `canUndo`, `canRedo`, `undoCount`, `redoCount`, `clear`
 
-**Pattern**: Call `pushSnapshot(currentState)` *before* mutating. Call `undo()` / `redo()` to get the previous/next state, then apply it.
+**Pattern**: Call `pushSnapshot(currentState)` *before* mutating. Call `undo(state)` / `redo(state)` with the current state to get the previous/next state, then apply it. Without the current state there is nothing to redo.
 
 ```ts
 const { pushSnapshot, undo, redo, canUndo, canRedo } = useUndoable<State>({ maxHistory: 100 })
@@ -43,6 +43,9 @@ function handleMove(id: string, x: number, y: number) {
   pushSnapshot(state)
   setState(prev => updateElement(prev, id, { x, y }))
 }
+
+const handleUndo = () => { const previous = undo(state); if (previous) setState(previous) }
+const handleRedo = () => { const next = redo(state); if (next) setState(next) }
 ```
 
 **Connects to**: `NumberInput.onStart` (push snapshot before scrub), `createKeyboardShortcuts` (⌘Z / ⌘⇧Z). The 2D canvas does not use this hook: `useDocumentStore` has its own history (`pushSnapshot`, `undo`, `redo`) that covers elements and their order, not the camera, so pan and zoom survive an undo. Call `pushSnapshot()` before every mutation you want to be undoable, including property edits.
@@ -197,7 +200,7 @@ Hierarchical tree with expand/collapse, depth indentation, and icons.
 │  → mutate state                                 │
 ├─────────────────────────────────────────────────┤
 │  ⌘Z pressed (via createKeyboardShortcuts)       │
-│  → undo() returns previous state                │
+│  → undo(state) returns previous state           │
 │  → apply to store                               │
 ├─────────────────────────────────────────────────┤
 │  HistoryControls (in PaneHeader or Toolbar)     │
