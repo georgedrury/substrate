@@ -11,15 +11,20 @@ import {
 	renderRotateHandle,
 	renderCreationPreview,
 	renderMarquee,
+	renderSnapLines,
 } from "@/components/substrate/renderer"
 import { worldToScreen } from "@/lib/substrate/math"
+import type { SnapLine } from "@/lib/substrate/snap"
 import type { Point, Bounds } from "@/lib/substrate/types"
 
-interface DragState {
+/** What the interaction hook shares with the renderer during a drag */
+export interface DragState {
 	isDragging: boolean
 	dragStart: Point | null
 	dragCurrent: Point | null
 	dragType: "create" | "marquee" | null
+	/** Guides for the current move or resize, in world space */
+	snapLines: SnapLine[]
 }
 
 export function useCanvasRenderer(
@@ -38,6 +43,7 @@ export function useCanvasRenderer(
 		dragStart: null,
 		dragCurrent: null,
 		dragType: null,
+		snapLines: [],
 	})
 
 	const markDirty = useCallback(() => {
@@ -140,6 +146,8 @@ export function useCanvasRenderer(
 			) {
 				renderCreationPreview(ctx, activeTool, drag.dragStart, drag.dragCurrent)
 			}
+
+			renderSnapLines(ctx, drag.snapLines, camera.zoom)
 
 			ctx.restore() // Back to screen space
 

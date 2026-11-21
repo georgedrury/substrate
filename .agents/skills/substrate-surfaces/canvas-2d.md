@@ -93,6 +93,7 @@ See the `wire-interactions` skill for the full state machine. Key patterns:
 - Drag on selected element → move
 - Drag on resize handle → resize
 - Drag on the rotate handle → rotate (Shift snaps to 15°)
+- Moving and resizing snap to other elements' edges and centres, with red guide lines, and to the grid when it is showing. Hold Cmd or Ctrl to place freely; `toggleSnapping()` in the store turns it off. Rotated shapes snap when moved but not when resized
 - Drag with shape tool → create new element
 - Middle-click or hand tool → pan
 

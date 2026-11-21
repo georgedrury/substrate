@@ -10,6 +10,7 @@ import {
 	rotatedBounds,
 	snapAngle,
 } from "../registry/substrate/lib/math"
+import { snapBounds } from "../registry/substrate/lib/snap"
 import type { HandlePosition } from "../registry/substrate/types"
 
 const OPPOSITE: Record<HandlePosition, HandlePosition> = {
@@ -95,6 +96,33 @@ expect(near(angleBetween({ x: 0, y: 0 }, { x: 0, y: 1 }), 90), "angleBetween poi
 // A wide box turned a quarter lands tall, about the same centre
 const turned = rotatedBounds({ x: 0, y: 0, width: 100, height: 20 }, 90)
 expect(near(turned.width, 20) && near(turned.height, 100) && near(turned.x, 40) && near(turned.y, -40), "rotatedBounds")
+
+// Snapping a moving box
+const other = { x: 200, y: 100, width: 100, height: 50 }
+const nearLeft = snapBounds({ x: 197, y: 300, width: 40, height: 40 }, [other], { threshold: 6 })
+expect(nearLeft.dx === 3 && nearLeft.dy === 0, "left edge snaps to another left edge")
+expect(nearLeft.lines.length === 1 && nearLeft.lines[0].axis === "x" && nearLeft.lines[0].value === 200, "one vertical guide at the shared edge")
+expect(nearLeft.lines[0].start === 100 && nearLeft.lines[0].end === 340, "the guide spans both boxes")
+
+const centred = snapBounds({ x: 228, y: 400, width: 40, height: 40 }, [other], { threshold: 6 })
+expect(centred.dx === 2, "centre snaps to centre")
+
+const far = snapBounds({ x: 120, y: 300, width: 40, height: 40 }, [other], { threshold: 6 })
+expect(far.dx === 0 && far.dy === 0 && far.lines.length === 0, "nothing nearby, no grid: no snap")
+
+const grid = snapBounds({ x: 33, y: 47, width: 40, height: 40 }, [other], { threshold: 6, gridSize: 20 })
+expect(grid.dx === 7 && grid.dy === -7 && grid.lines.length === 0, "falls back to the grid, which draws no guides")
+
+const elementWins = snapBounds({ x: 197, y: 47, width: 40, height: 40 }, [other], { threshold: 6, gridSize: 20 })
+expect(elementWins.dx === 3, "an element within reach wins over the grid")
+
+const closest = snapBounds({ x: 196, y: 0, width: 103, height: 10 }, [other], { threshold: 6 })
+expect(closest.dx === 1, "the closest of several matches wins (right edge 299 to 300)")
+
+const onlyRight = snapBounds({ x: 197, y: 0, width: 103, height: 10 }, [other], { threshold: 6, edges: { x: ["end"], y: [] } })
+expect(onlyRight.dx === 0 && onlyRight.dy === 0, "a resize snaps only the dragged edge (right edge already aligned at 300)")
+const draggedRight = snapBounds({ x: 0, y: 0, width: 296, height: 10 }, [other], { threshold: 6, edges: { x: ["end"], y: [] } })
+expect(draggedRight.dx === 4, "the dragged right edge snaps to the other right edge")
 
 if (failures.length > 0) {
 	console.error(`${failures.length} of ${checks} checks failed`)

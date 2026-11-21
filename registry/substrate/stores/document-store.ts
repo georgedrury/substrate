@@ -42,6 +42,9 @@ interface DocumentState extends DocumentSnapshot {
   // Camera actions
   setCamera: (camera: Partial<Camera>) => void
   toggleGrid: () => void
+  /** Snap moving and resizing elements to other elements and the grid (hold Cmd or Ctrl to skip) */
+  snapping: boolean
+  toggleSnapping: () => void
 
   // Selection actions
   select: (ids: string[], append?: boolean) => void
@@ -170,6 +173,10 @@ export const useDocumentStore = create<DocumentState>()((set, get) => ({
 
   toggleGrid: () =>
     set((s) => ({ showGrid: !s.showGrid })),
+
+  snapping: true,
+  toggleSnapping: () =>
+    set((s) => ({ snapping: !s.snapping })),
 
   // ── Selection actions ──
 

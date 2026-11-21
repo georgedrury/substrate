@@ -7,6 +7,9 @@ import { useCanvasTransform } from "./use-canvas-transform"
 import { useHitTest } from "./use-hit-test"
 import { useCanvasDrag } from "./use-canvas-drag"
 import { getElementsInBounds } from "@/components/substrate/hit-test"
+import { GRID_SIZE } from "@/components/substrate/renderer"
+import { snapBounds, type BoxEdge, type SnapLine } from "@/lib/substrate/snap"
+import type { DragState } from "./use-canvas-renderer"
 import {
   createRectangle,
   createEllipse,
@@ -18,26 +21,50 @@ import {
   normalizeBounds,
   distance,
   resizeBounds,
+  rotatedBounds,
   angleBetween,
   normalizeAngle,
   snapAngle,
   boundsCenter,
 } from "@/lib/substrate/math"
-import type { Point, Handle, DesignElement } from "@/lib/substrate/types"
+import type { Point, Handle, DesignElement, Bounds, HandlePosition } from "@/lib/substrate/types"
 
 // Holding shift while rotating snaps to this step, in degrees
 const ROTATE_SNAP = 15
 
 const DRAG_THRESHOLD = 3
 
+// How close, in screen pixels, an edge has to come to another before it snaps
+const SNAP_DISTANCE = 6
+
+/**
+ * Where to snap a drag. Moving elements line up with the edges and centres of
+ * every other visible element, or with the grid when it is showing. Holding
+ * Cmd or Ctrl skips snapping for that drag.
+ */
+function snapTargets(exclude: Set<string>): { targets: Bounds[]; gridSize?: number; threshold: number } | null {
+  const { elements, elementOrder, showGrid, snapping, camera } = useDocumentStore.getState()
+  if (!snapping) return null
+  const targets: Bounds[] = []
+  for (const id of elementOrder) {
+    const el = elements[id]
+    if (!el || !el.visible || exclude.has(id)) continue
+    targets.push(rotatedBounds(el, el.rotation))
+  }
+  return { targets, gridSize: showGrid ? GRID_SIZE : undefined, threshold: SNAP_DISTANCE / camera.zoom }
+}
+
+// A resize moves only the edges its handle touches
+function resizeEdges(handle: HandlePosition): { x: BoxEdge[]; y: BoxEdge[] } {
+  return {
+    x: handle.includes("e") ? ["end"] : handle.includes("w") ? ["start"] : [],
+    y: handle.includes("s") ? ["end"] : handle.includes("n") ? ["start"] : [],
+  }
+}
+
 export function useCanvasInteraction(
   markDirty: () => void,
-  dragStateRef: React.RefObject<{
-    isDragging: boolean
-    dragStart: Point | null
-    dragCurrent: Point | null
-    dragType: "create" | "marquee" | null
-  }>
+  dragStateRef: React.RefObject<DragState>
 ) {
   const elements = useDocumentStore((s) => s.elements)
   const elementOrder = useDocumentStore((s) => s.elementOrder)
@@ -225,8 +252,33 @@ export function useCanvasInteraction(
 
         case "move": {
           if (!drag.elementStartPositions) break
-          const dx = worldPoint.x - drag.startWorld.x
-          const dy = worldPoint.y - drag.startWorld.y
+          let dx = worldPoint.x - drag.startWorld.x
+          let dy = worldPoint.y - drag.startWorld.y
+          let lines: SnapLine[] = []
+
+          const moving = Object.keys(drag.elementStartPositions)
+          const snap = e.metaKey || e.ctrlKey ? null : snapTargets(new Set(moving))
+          if (snap) {
+            // Snap the box around the whole selection, rotated shapes included
+            const all = useDocumentStore.getState().elements
+            const boxes = Object.entries(drag.elementStartPositions).map(([id, start]) =>
+              rotatedBounds({ ...start, x: start.x + dx, y: start.y + dy }, all[id]?.rotation ?? 0),
+            )
+            const left = Math.min(...boxes.map((b) => b.x))
+            const top = Math.min(...boxes.map((b) => b.y))
+            const box = {
+              x: left,
+              y: top,
+              width: Math.max(...boxes.map((b) => b.x + b.width)) - left,
+              height: Math.max(...boxes.map((b) => b.y + b.height)) - top,
+            }
+            const snapped = snapBounds(box, snap.targets, snap)
+            dx += snapped.dx
+            dy += snapped.dy
+            lines = snapped.lines
+          }
+
+          dragStateRef.current.snapLines = lines
           for (const [id, start] of Object.entries(drag.elementStartPositions)) {
             updateElement(id, { x: start.x + dx, y: start.y + dy })
           }
@@ -239,7 +291,21 @@ export function useCanvasInteraction(
           const dx = worldPoint.x - drag.startWorld.x
           const dy = worldPoint.y - drag.startWorld.y
           const rotation = useDocumentStore.getState().elements[id]?.rotation ?? 0
-          updateElement(id, resizeBounds(start, drag.handle, { x: dx, y: dy }, rotation))
+          const delta = { x: dx, y: dy }
+          let lines: SnapLine[] = []
+
+          // A rotated edge doesn't move along an axis, so only upright shapes snap
+          const snap = rotation !== 0 || e.metaKey || e.ctrlKey ? null : snapTargets(new Set([id]))
+          if (snap) {
+            const provisional = resizeBounds(start, drag.handle, delta, 0)
+            const snapped = snapBounds(provisional, snap.targets, { ...snap, edges: resizeEdges(drag.handle) })
+            delta.x += snapped.dx
+            delta.y += snapped.dy
+            lines = snapped.lines
+          }
+
+          dragStateRef.current.snapLines = lines
+          updateElement(id, resizeBounds(start, drag.handle, delta, rotation))
           break
         }
 
@@ -284,6 +350,7 @@ export function useCanvasInteraction(
       dragStateRef.current.dragStart = null
       dragStateRef.current.dragCurrent = null
       dragStateRef.current.dragType = null
+      dragStateRef.current.snapLines = []
 
       if (!drag) return
 

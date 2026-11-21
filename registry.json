@@ -241,7 +241,8 @@
       ],
       "registryDependencies": [
         "https://substrate.georgedrury.co.uk/r/types",
-        "https://substrate.georgedrury.co.uk/r/math"
+        "https://substrate.georgedrury.co.uk/r/math",
+        "https://substrate.georgedrury.co.uk/r/snap"
       ],
       "meta": {
         "lineage": [
@@ -393,7 +394,8 @@
         "https://substrate.georgedrury.co.uk/r/math",
         "https://substrate.georgedrury.co.uk/r/document-store",
         "https://substrate.georgedrury.co.uk/r/tool-store",
-        "https://substrate.georgedrury.co.uk/r/renderer"
+        "https://substrate.georgedrury.co.uk/r/renderer",
+        "https://substrate.georgedrury.co.uk/r/snap"
       ],
       "meta": {
         "lineage": [
@@ -429,7 +431,10 @@
         "https://substrate.georgedrury.co.uk/r/hit-test",
         "https://substrate.georgedrury.co.uk/r/use-canvas-transform",
         "https://substrate.georgedrury.co.uk/r/use-hit-test",
-        "https://substrate.georgedrury.co.uk/r/use-canvas-drag"
+        "https://substrate.georgedrury.co.uk/r/use-canvas-drag",
+        "https://substrate.georgedrury.co.uk/r/renderer",
+        "https://substrate.georgedrury.co.uk/r/snap",
+        "https://substrate.georgedrury.co.uk/r/use-canvas-renderer"
       ],
       "meta": {
         "lineage": [

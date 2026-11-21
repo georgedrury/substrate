@@ -11,8 +11,12 @@ import type {
 	ToolType,
 } from "@/lib/substrate/types"
 import { HANDLES, HANDLE_SIZE, handleLocalPosition } from "@/lib/substrate/math"
+import type { SnapLine } from "@/lib/substrate/snap"
 
 // ── Grid ──
+
+/** Spacing of the grid dots, which snapping also uses, in world units */
+export const GRID_SIZE = 20
 
 export function renderGrid(
 	ctx: CanvasRenderingContext2D,
@@ -21,7 +25,7 @@ export function renderGrid(
 	height: number,
 	color?: string,
 ) {
-	const gridSize = 20
+	const gridSize = GRID_SIZE
 	const dotSize = 1
 
 	const startX = Math.floor(-camera.x / camera.zoom / gridSize) * gridSize
@@ -318,6 +322,32 @@ export function renderRotateHandle(
 		ctx.fill()
 		ctx.stroke()
 	})
+}
+
+// ── Snap guides (drawn in world space) ──
+
+const SNAP_COLOUR = "oklch(0.63 0.24 15)"
+
+/** The lines showing what a moving or resizing element lined up with */
+export function renderSnapLines(ctx: CanvasRenderingContext2D, lines: SnapLine[], zoom: number) {
+	if (lines.length === 0) return
+	ctx.save()
+	ctx.strokeStyle = SNAP_COLOUR
+	// One screen pixel at any zoom
+	ctx.lineWidth = 1 / zoom
+	ctx.setLineDash([])
+	ctx.beginPath()
+	for (const line of lines) {
+		if (line.axis === "x") {
+			ctx.moveTo(line.value, line.start)
+			ctx.lineTo(line.value, line.end)
+		} else {
+			ctx.moveTo(line.start, line.value)
+			ctx.lineTo(line.end, line.value)
+		}
+	}
+	ctx.stroke()
+	ctx.restore()
 }
 
 // ── Creation Preview ──

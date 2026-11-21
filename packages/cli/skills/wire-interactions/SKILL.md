@@ -37,7 +37,7 @@ Keyboard events (DOM)
 | `idle` | Default state | Update hover, cursor | — |
 | `panning` | Middle-click, or hand tool drag | Update camera via `setCamera` | Return to idle |
 | `creating` | Drag with shape tool on empty canvas | Preview element dimensions | Commit new element to store |
-| `moving` | Drag on selected element | Update element positions | Commit positions |
+| `moving` | Drag on selected element | Update element positions, snapped with `snapBounds` and guides shown | Commit positions |
 | `resizing` | Drag on resize handle | Update element bounds | Commit bounds |
 | `rotating` | Drag on the rotate handle above a single selection | Turn the element about its centre (hold Shift to snap to 15°) | Commit rotation |
 | `marquee_selecting` | Drag on empty canvas with select tool | Draw selection rectangle | Select contained elements |
@@ -66,8 +66,8 @@ Keyboard events (DOM)
 4. Based on drag type:
    - "pan": update camera
    - "create": preview element (stored on drag ref, rendered by renderer)
-   - "move": update element positions (delta from start)
-   - "resize": update element bounds with `resizeBounds`, which respects the handle and the element's rotation
+   - "move": update element positions (delta from start), snapping the selection's box to other elements or the grid unless Cmd or Ctrl is held; put the guide lines on the renderer's drag state (`snapLines`)
+   - "resize": update element bounds with `resizeBounds`, which respects the handle and the element's rotation; on upright shapes the dragged edges snap like a move
    - "rotate": set `rotation` from the pointer's angle around the element centre
    - "marquee": update selection rectangle
 5. Call markDirty() to trigger repaint

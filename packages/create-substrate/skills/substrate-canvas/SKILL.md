@@ -105,15 +105,19 @@ Grid snapping and smart edge snapping.
 | `snapToGrid(point, gridSize, options?)` | Snap a point to nearest grid intersection |
 | `snapValueToGrid(value, gridSize, origin?)` | Snap a single number to grid |
 | `snapToGuides(point, guides, options?)` | Snap to nearby guide lines (edges, centres) within a threshold |
+| `snapBounds(box, targets, { threshold, gridSize?, edges? })` | Snap a whole moving box to other boxes' edges and centres, or to the grid when nothing is near. Returns `{ dx, dy, lines }`; draw `lines` as guides |
 | `guidesFromBounds(boundsList, exclude?)` | Generate alignment guides from sibling element bounds |
 
-**When to use**: Object placement and resizing. Call `snapToGrid` during move/resize interactions. Use `guidesFromBounds` + `snapToGuides` for Figma-style smart alignment lines.
+**When to use**: `DesignCanvas` already snaps moves and resizes this way, so use these directly only on your own surfaces. For a box, `snapBounds` is the one to reach for: it handles all three edges on both axes and works out the guide lines. Pass the threshold in world units (screen pixels divided by zoom). For a resize, pass `edges` with only the edges the handle moves.
 
 ```ts
-// During element drag
-const guides = guidesFromBounds(siblingBounds, draggedBounds)
-const { point, snappedGuides } = snapToGuides(newPosition, guides)
-// Render snappedGuides as alignment lines
+// During a drag on your own surface
+const snap = snapBounds(draggedBox, otherBoxes, {
+  threshold: 6 / camera.zoom,
+  gridSize: showGrid ? 20 : undefined,
+})
+move(draggedBox.x + snap.dx, draggedBox.y + snap.dy)
+drawGuides(snap.lines) // { axis, value, start, end } in the same space as the boxes
 ```
 
 ---

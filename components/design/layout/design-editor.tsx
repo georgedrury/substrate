@@ -44,6 +44,7 @@ import {
 	RiText,
 	RiArtboardLine,
 	RiGridLine,
+	RiFocus3Line,
 } from "@remixicon/react"
 
 import type { DesignElement } from "@/registry/substrate/types"
@@ -146,6 +147,7 @@ function useEditorShortcuts() {
 function EditorCommandPalette() {
 	const setTool = useToolStore((s) => s.setTool)
 	const toggleGrid = useDocumentStore((s) => s.toggleGrid)
+	const toggleSnapping = useDocumentStore((s) => s.toggleSnapping)
 	const undo = useDocumentStore((s) => s.undo)
 	const redo = useDocumentStore((s) => s.redo)
 	const deselectAll = useDocumentStore((s) => s.deselectAll)
@@ -201,6 +203,9 @@ function EditorCommandPalette() {
 						<RiGridLine className="size-4" /> Toggle grid
 						<CommandShortcut>G</CommandShortcut>
 					</CommandItem>
+					<CommandItem onSelect={() => toggleSnapping()}>
+						<RiFocus3Line className="size-4" /> Toggle snapping
+					</CommandItem>
 				</CommandGroup>
 			</CommandList>
 		</CommandPalette>
@@ -216,6 +221,7 @@ function EditorStatusBar() {
 	const elementOrder = useDocumentStore((s) => s.elementOrder)
 	const activeTool = useToolStore((s) => s.activeTool)
 	const showGrid = useDocumentStore((s) => s.showGrid)
+	const snapping = useDocumentStore((s) => s.snapping)
 
 	return (
 		<StatusBar>
@@ -231,6 +237,12 @@ function EditorStatusBar() {
 					<>
 						<StatusBarSeparator />
 						<StatusBarItem>Grid</StatusBarItem>
+					</>
+				)}
+				{!snapping && (
+					<>
+						<StatusBarSeparator />
+						<StatusBarItem>Snapping off</StatusBarItem>
 					</>
 				)}
 			</StatusBarSection>

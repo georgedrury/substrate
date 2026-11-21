@@ -40,6 +40,24 @@ result.point // → snapped { x, y }
 result.snappedGuides // → which guides were hit (for rendering snap lines)
 ```
 
+### Snapping a moving box
+
+`DesignCanvas` snaps moves and resizes this way already. On your own surfaces, `snapBounds` snaps a whole box: any of its edges or centres to any other box's, on each axis separately, or to the grid when nothing is close. It also works out the guide lines to draw.
+
+```ts
+import { snapBounds } from "@/lib/substrate/snap"
+
+const snap = snapBounds(draggedBox, otherBoxes, {
+  threshold: 6 / camera.zoom, // screen pixels, in world units
+  gridSize: showGrid ? 20 : undefined,
+})
+
+move(draggedBox.x + snap.dx, draggedBox.y + snap.dy)
+snap.lines // → [{ axis, value, start, end }] to draw as guides
+```
+
+For a resize, pass the edges the handle moves, so only those snap: `edges: { x: ["end"], y: [] }` for a right-hand handle.
+
 ## Functions
 
 ### `snapToGrid(point, gridSize, options?)`
@@ -53,6 +71,10 @@ Snaps a single number to the nearest grid line.
 ### `snapToGuides(point, guides, options?)`
 
 Snaps a point to nearby guide lines. Each axis snaps independently – only if a guide is within the `threshold` distance (default 5px). Returns the snapped point and an array of matched guides, which is useful for rendering alignment lines.
+
+### `snapBounds(box, targets, options)`
+
+Snaps a box to other boxes. Options are `threshold` (largest distance that snaps to an element), `gridSize` (snap to this grid when no element is within reach) and `edges` (which of `"start"`, `"center"` and `"end"` can snap on each axis; all by default). Returns `{ dx, dy, lines }`. Element snaps produce guide `lines`; grid snaps don't.
 
 ### `guidesFromBounds(boundsList, exclude?)`
 
