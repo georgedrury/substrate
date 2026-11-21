@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync, writeFileSync, readdirSync, readFileSync } from "node:fs"
 import { join, dirname } from "node:path"
+import { fileURLToPath } from "node:url"
 
 export function ensureDir(dir: string): void {
   if (!existsSync(dir)) {
@@ -42,7 +43,8 @@ export function listDirs(dir: string): string[] {
 }
 
 export function resolveSkillsDir(): string {
-  const distDir = dirname(dirname(new URL(import.meta.url).pathname))
+  // fileURLToPath decodes the URL, so a path with spaces (%20) still resolves
+  const distDir = dirname(dirname(fileURLToPath(import.meta.url)))
   const skillsDir = join(distDir, "skills")
   if (existsSync(skillsDir)) return skillsDir
 
