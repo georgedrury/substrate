@@ -164,6 +164,18 @@ Core geometry functions.
 
 ---
 
+## Pixel images
+
+### PixelGrid and pixel helpers
+
+`registry/substrate/components/pixel-grid.tsx`, `registry/substrate/lib/pixel.ts`
+
+An image is a flat, row-major array of CSS colours (`null` is transparent). `PixelGrid` draws one at `cellSize` CSS pixels per cell and calls `onStroke({ cells, phase })` with `"start"`, `"move"` and `"end"`; moves include every cell since the last one, so fast drags leave no gaps. Arrow keys move a cursor and Space paints, and `onHover` reports the cell under either cursor. The helpers (`setPixels`, `floodFill`, `lineCells`, `getPixel`, `usedColours`, `pixelsToCanvas`) are pure and return the same array when nothing changes.
+
+**When to use**: Anything painted cell by cell at a fixed resolution: sprites, icons, tiles. See **pixel-editor** for tools, undo per stroke and export.
+
+---
+
 ## Stores
 
 ### document-store

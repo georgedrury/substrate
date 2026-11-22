@@ -76,6 +76,7 @@ When you catch yourself about to write a custom version of any of these, stop an
 | Select | `substrate-kit add select` | Dropdown pickers (blend mode, font family, alignment) |
 | Toggle | `substrate-kit add toggle` | Binary on/off switches (snap, visibility, lock) |
 | Text Area | `substrate-kit add text-area` | Auto-resizing multi-line text input |
+| Code Area | `substrate-kit add code-area` | Monospace code field with line numbers, error markers on lines, Tab to indent |
 
 ### Higher-level controls — `control`
 
@@ -134,6 +135,7 @@ When you catch yourself about to write a custom version of any of these, stop an
 | Component | Command | Use for |
 | --- | --- | --- |
 | Gallery | `substrate-kit add gallery` | Responsive thumbnail grid with selection and actions |
+| Waveform | `substrate-kit add waveform` | Live oscilloscope or spectrum from a Web Audio `AnalyserNode`, or a fixed clip with a playhead |
 
 ### 2D canvas — `canvas`
 
@@ -143,6 +145,7 @@ When you catch yourself about to write a custom version of any of these, stop an
 | Renderer | `substrate-kit add renderer` | Pure Canvas 2D draw functions |
 | Hit Test | `substrate-kit add hit-test` | Point-in-element geometry |
 | Element Factory | `substrate-kit add element-factory` | Factories for rectangle/ellipse/text/etc |
+| Pixel Grid | `substrate-kit add pixel-grid` | Pixel canvas for sprite, icon and tile editors; reports gap-free strokes, works by keyboard |
 
 ### Canvas hooks — `canvas` and `hook`
 
@@ -181,6 +184,7 @@ When you catch yourself about to write a custom version of any of these, stop an
 | snap | `substrate-kit add snap` | Grid + smart edge snapping |
 | bounding-box | `substrate-kit add bounding-box` | AABB union/intersect/contain/expand |
 | easing | `substrate-kit add easing` | Cubic bezier easing presets and evaluation |
+| pixel | `substrate-kit add pixel` | Pixel images as colour arrays: paint, lines, flood fill, colours used, PNG export |
 
 ---
 
@@ -191,7 +195,8 @@ When you catch yourself about to write a custom version of any of these, stop an
 3. **If you're about to write a context menu, command palette, toast, or popover, stop.** All four are in the registry.
 4. **If you're about to write a panel/pane/toolbar/status bar, stop.** The entire app shell is packaged — see `substrate-scaffold` for composition patterns.
 5. **If you're about to write a canvas renderer or hit-test from scratch, stop.** `design-canvas` bundles the renderer, hit-test, interaction state machine, and keyboard shortcuts.
-6. **Never use `npx shadcn@latest add` directly** for Substrate components — go through `substrate-kit add` so theme hints and workflow stay consistent.
+6. **If you're about to write a pixel grid, a code field with line numbers or an oscilloscope, stop.** `pixel-grid`, `code-area` and `waveform` exist.
+7. **Never use `npx shadcn@latest add` directly** for Substrate components — go through `substrate-kit add` so theme hints and workflow stay consistent.
 
 ## Cross-references
 
@@ -204,4 +209,5 @@ When you catch yourself about to write a custom version of any of these, stop an
 | Status/notification/discovery UI | **substrate-feedback** |
 | Selection/undo/clipboard/shortcuts wiring | **substrate-interaction** |
 | Building a new playground | **scaffold-playground** |
+| Pixel, shader or audio tools | **pixel-editor**, **shader-playground**, **audio** |
 | Composing a property panel | **composing-panels** |

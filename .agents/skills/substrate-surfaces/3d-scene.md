@@ -4,7 +4,7 @@ Guide to building interactive 3D viewports with Substrate — object placement, 
 
 ## When to use this surface
 
-Use a 3D scene when the app involves spatial objects in three dimensions: product viewers, architectural walkthroughs, particle systems, shader playgrounds, or any tool where users orbit, zoom, and interact with a scene graph.
+Use a 3D scene when the app involves spatial objects in three dimensions: product viewers, architectural walkthroughs, particle systems, or any tool where users orbit, zoom, and interact with a scene graph. For a full-screen fragment shader edited as code, use **shader-playground** instead.
 
 ## Surface setup
 
