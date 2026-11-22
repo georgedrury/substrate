@@ -1,12 +1,15 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { createContext, useContext, useEffect, useState } from "react"
 import { Command as CommandPrimitive } from "cmdk"
 import { Dialog as DialogPrimitive } from "radix-ui"
 import { RiSearchLine } from "@remixicon/react"
 import { cn } from "@/lib/utils"
 
 // ── CommandPalette ──
+
+// Lets an item close the palette once it has run
+const CommandPaletteContext = createContext<{ close: () => void } | null>(null)
 
 type CommandPaletteProps = {
 	open?: boolean
@@ -60,12 +63,14 @@ function CommandPalette({
 					{...props}
 				>
 					<DialogPrimitive.Title className="sr-only">{label}</DialogPrimitive.Title>
-					<CommandPrimitive
-						className="flex flex-col"
-						loop
-					>
-						{children}
-					</CommandPrimitive>
+					<CommandPaletteContext.Provider value={{ close: () => onOpenChange(false) }}>
+						<CommandPrimitive
+							className="flex flex-col"
+							loop
+						>
+							{children}
+						</CommandPrimitive>
+					</CommandPaletteContext.Provider>
 				</DialogPrimitive.Content>
 			</DialogPrimitive.Portal>
 		</DialogPrimitive.Root>
@@ -147,13 +152,25 @@ function CommandGroup({
 
 // ── CommandItem ──
 
+type CommandItemProps = React.ComponentProps<typeof CommandPrimitive.Item> & {
+	/** Leave the palette open after this item runs, e.g. for a toggle. Default false */
+	keepOpen?: boolean
+}
+
 function CommandItem({
 	className,
+	onSelect,
+	keepOpen = false,
 	...props
-}: React.ComponentProps<typeof CommandPrimitive.Item>) {
+}: CommandItemProps) {
+	const palette = useContext(CommandPaletteContext)
 	return (
 		<CommandPrimitive.Item
 			data-slot="command-item"
+			onSelect={(value) => {
+				onSelect?.(value)
+				if (!keepOpen) palette?.close()
+			}}
 			className={cn(
 				"relative flex min-h-8 cursor-default items-center gap-2 rounded-lg px-2 py-1.5 text-xs outline-none select-none",
 				"data-[selected=true]:bg-accent data-[selected=true]:text-accent-foreground",
