@@ -91,7 +91,7 @@ See the `wire-interactions` skill for the full state machine. Key patterns:
 - Click to select, shift-click to multi-select
 - Drag on empty space with select tool → marquee selection
 - Drag on selected element → move
-- Drag on resize handle → resize
+- Drag on resize handle → resize (Shift keeps proportions: a corner follows the side you dragged more, an edge scales the other side about its middle)
 - Drag on the rotate handle → rotate (Shift snaps to 15°), with the angle shown beside the pointer
 - ⌘C, ⌘X, ⌘V copy, cut and paste the selection through the system clipboard (`useCanvasClipboard`, mounted by `DesignCanvas`). Pasted copies get new ids, sit on top and are selected; each paste of the same copy steps 20 down and right, and a paste straight after a cut lands in place. The store's `pasteElements(items, offset)` does the same for your own menus
 - ⌘] and ⌘[ bring the selection forward and send it backward one step; ⌥⌘] and ⌥⌘[ bring it to the front and send it to the back. Several selected elements keep their order among themselves. For menus, call the store's `arrange(command, ids?)` (`"forward" | "backward" | "front" | "back"`, the selection by default); it records one undo step and none when nothing moves

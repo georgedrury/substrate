@@ -319,15 +319,17 @@ export function useCanvasInteraction(
           if (drag.selectionStart && drag.elementStartTransforms) {
             const from = drag.selectionStart
             const ids = Object.keys(drag.elementStartTransforms)
-            const snap = e.metaKey || e.ctrlKey ? null : snapTargets(new Set(ids))
+            // Keeping proportions would pull a snapped edge off its guide, so Shift doesn't snap
+            const snap = e.metaKey || e.ctrlKey || e.shiftKey ? null : snapTargets(new Set(ids))
+            const keepAspect = { keepAspect: e.shiftKey }
             if (snap) {
-              const provisional = resizeBounds(from, drag.handle, delta, 0)
+              const provisional = resizeBounds(from, drag.handle, delta, 0, keepAspect)
               const snapped = snapBounds(provisional, snap.targets, { ...snap, edges: resizeEdges(drag.handle) })
               delta.x += snapped.dx
               delta.y += snapped.dy
               lines = snapped.lines
             }
-            const to = resizeBounds(from, drag.handle, delta, 0)
+            const to = resizeBounds(from, drag.handle, delta, 0, keepAspect)
             dragStateRef.current.snapLines = lines
             for (const [id, start] of Object.entries(drag.elementStartTransforms)) {
               updateElement(id, scaleBoxWithin(start, start.rotation, from, to))
@@ -340,9 +342,11 @@ export function useCanvasInteraction(
           const rotation = useDocumentStore.getState().elements[id]?.rotation ?? 0
 
           // A rotated edge doesn't move along an axis, so only upright shapes snap
-          const snap = rotation !== 0 || e.metaKey || e.ctrlKey ? null : snapTargets(new Set([id]))
+          // Keeping proportions would pull a snapped edge off its guide, so Shift doesn't snap
+          const snap = rotation !== 0 || e.metaKey || e.ctrlKey || e.shiftKey ? null : snapTargets(new Set([id]))
+          const keepAspect = { keepAspect: e.shiftKey }
           if (snap) {
-            const provisional = resizeBounds(start, drag.handle, delta, 0)
+            const provisional = resizeBounds(start, drag.handle, delta, 0, keepAspect)
             const snapped = snapBounds(provisional, snap.targets, { ...snap, edges: resizeEdges(drag.handle) })
             delta.x += snapped.dx
             delta.y += snapped.dy
@@ -350,7 +354,7 @@ export function useCanvasInteraction(
           }
 
           dragStateRef.current.snapLines = lines
-          updateElement(id, resizeBounds(start, drag.handle, delta, rotation))
+          updateElement(id, resizeBounds(start, drag.handle, delta, rotation, keepAspect))
           break
         }
 

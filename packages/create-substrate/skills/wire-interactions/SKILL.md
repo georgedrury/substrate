@@ -70,7 +70,7 @@ A double-click (`onDoubleClick` from `useCanvasInteraction`, wired by `DesignCan
    - "pan": update camera
    - "create": preview element (stored on drag ref, rendered by renderer)
    - "move": update element positions (delta from start), snapping the selection's box to other elements or the grid unless Cmd or Ctrl is held; put the guide lines on the renderer's drag state (`snapLines`)
-   - "resize": update element bounds with `resizeBounds`, which respects the handle and the element's rotation; on upright shapes the dragged edges snap like a move
+   - "resize": update element bounds with `resizeBounds`, which respects the handle and the element's rotation; on upright shapes the dragged edges snap like a move. With Shift, pass `{ keepAspect: true }` and skip snapping, since keeping proportions would pull a snapped edge off its guide
    - "rotate": set `rotation` from the pointer's angle around the element centre, and put the angle on the drag state's `readout` (`{ text, at }` in screen space) so the renderer draws it beside the pointer
    - "marquee": update selection rectangle
 5. Call markDirty() to trigger repaint

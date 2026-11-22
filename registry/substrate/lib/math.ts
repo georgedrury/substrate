@@ -189,12 +189,17 @@ export function handlePosition(
  * opposite the one being dragged stays where it is, also when the bounds are
  * rotated: the drag is measured along the rotated axes, then the box is moved
  * so the opposite handle is back in place.
+ *
+ * With `keepAspect` (Shift, usually) the box keeps its proportions: a corner
+ * follows whichever side the drag changed more, and an edge handle scales the
+ * other side about its middle.
  */
 export function resizeBounds(
   start: Bounds,
   handle: HandlePosition,
   delta: Point,
   rotation = 0,
+  { keepAspect = false }: { keepAspect?: boolean } = {},
 ): Bounds {
   const rad = (rotation * Math.PI) / 180
   const cos = Math.cos(rad)
@@ -215,15 +220,33 @@ export function resizeBounds(
     case "w": x += dx; width -= dx; break
   }
 
+  // A line has no height (or width), so it has no proportions to keep
+  if (keepAspect && start.width > 0 && start.height > 0) {
+    const horizontal = handle.includes("e") || handle.includes("w")
+    const vertical = handle.includes("n") || handle.includes("s")
+    const fx = width / start.width
+    const fy = height / start.height
+    let factor = horizontal && vertical ? (Math.abs(fx - 1) >= Math.abs(fy - 1) ? fx : fy) : horizontal ? fx : fy
+    // Never below 1 unit on either side
+    factor = Math.max(factor, 1 / start.width, 1 / start.height)
+    width = start.width * factor
+    height = start.height * factor
+    x = handle.includes("w") ? start.x + start.width - width : horizontal ? start.x : start.x + (start.width - width) / 2
+    y = handle.includes("n") ? start.y + start.height - height : vertical ? start.y : start.y + (start.height - height) / 2
+  }
+
   // Never collapse below 1 unit: the dragged edge stops and the far edge stays.
   // Only a dragged left or top edge moves x or y; the others just stop growing.
-  if (width < 1) {
-    if (handle.includes("w")) x = start.x + start.width - 1
-    width = 1
+  // A side that started at 0, like the height of a flat line, may stay at 0.
+  const minWidth = Math.min(1, start.width)
+  const minHeight = Math.min(1, start.height)
+  if (width < minWidth) {
+    if (handle.includes("w")) x = start.x + start.width - minWidth
+    width = minWidth
   }
-  if (height < 1) {
-    if (handle.includes("n")) y = start.y + start.height - 1
-    height = 1
+  if (height < minHeight) {
+    if (handle.includes("n")) y = start.y + start.height - minHeight
+    height = minHeight
   }
 
   const next: Bounds = { x, y, width, height }

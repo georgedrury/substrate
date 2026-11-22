@@ -257,6 +257,29 @@ expect(sorted(Object.keys(groupsWithin(nested, ["a", "b"]))) === "G1", "a clipbo
 expect(gatherOrder(["a", "x", "b", "y"], ["a", "b"]).join("") === "xaby", "grouping gathers members at the topmost one's place")
 expect(gatherOrder(["a", "b"], ["a", "b"]).join("") === "ab", "members already together stay put")
 
+// Shift keeps proportions
+for (let i = 0; i < 2000; i++) {
+	const start = { x: random(-200, 200), y: random(-200, 200), width: random(20, 300), height: random(20, 300) }
+	const rotation = random(0, 1) < 0.5 ? 0 : random(-180, 180)
+	const handle = HANDLES[Math.floor(random(0, HANDLES.length))]
+	const result = resizeBounds(start, handle, { x: random(-250, 250), y: random(-250, 250) }, rotation, { keepAspect: true })
+	expect(Math.abs(result.width / result.height - start.width / start.height) < 1e-6, `Shift keeps the proportions (${handle})`)
+	expect(result.width >= 1 - EPSILON && result.height >= 1 - EPSILON, "Shift never collapses below 1 unit")
+	const anchor = OPPOSITE[handle]
+	const before = handlePosition(anchor, start, rotation)
+	const after = handlePosition(anchor, result, rotation)
+	expect(near(before.x, after.x) && near(before.y, after.y), `Shift keeps the opposite handle fixed (${handle}, ${rotation.toFixed(0)}°)`)
+}
+const wide = { x: 0, y: 0, width: 200, height: 100 }
+const byCorner = resizeBounds(wide, "se", { x: 100, y: 10 }, 0, { keepAspect: true })
+expect(near(byCorner.width, 300) && near(byCorner.height, 150), "a corner follows the side the drag changed more")
+const byEdge = resizeBounds(wide, "e", { x: 200, y: 0 }, 0, { keepAspect: true })
+expect(near(byEdge.height, 200) && near(byEdge.y, -50), "an edge handle grows the other side about its middle")
+const flatLine = resizeBounds({ x: 0, y: 0, width: 100, height: 0 }, "e", { x: 50, y: 0 }, 0, { keepAspect: true })
+expect(near(flatLine.width, 150) && flatLine.height === 0, "a flat line stays flat when resized")
+const flatPlain = resizeBounds({ x: 0, y: 0, width: 100, height: 0 }, "se", { x: 20, y: 0 }, 0)
+expect(flatPlain.height === 0, "a flat line's corner drag doesn't tilt it")
+
 // Growing a rotated box from its own corner
 for (let i = 0; i < 500; i++) {
 	const box = { x: random(-100, 100), y: random(-100, 100), width: random(10, 200), height: random(10, 100) }
