@@ -30,13 +30,16 @@ $ npx create-substrate
   Project name: my-editor
 
   Surface type:
-  ● 2D canvas        Shape editors, whiteboards, diagram tools
-    3D scene          Product viewers, architectural tools, shader playgrounds
-    Animation         Keyframe editors, motion graphics, easing explorers
-    Node editor       Visual programming, shader graphs, data pipelines
-    Data vis          Charts, dashboards, analytics explorers
-    Image generation  AI image tools, prompt-driven workflows
-    Blank             Scaffold only – bring your own surface
+  ● 2D canvas          Shape editors, whiteboards, diagram tools
+    3D scene           Product viewers, scene builders, material editors
+    Animation          Keyframe editors, motion graphics, easing explorers
+    Node editor        Visual programming, shader graphs, data pipelines
+    Data vis           Charts, dashboards, analytics explorers
+    Image generation   AI image tools, prompt-driven workflows
+    Pixel editor       Sprite editors, icon makers, tile and texture tools
+    Shader playground  Live GLSL editing, generative backgrounds, effect tuning
+    Audio              Synths, sound design tools, visualisers
+    Blank              Scaffold only – bring your own surface
 ```
 
 ---
@@ -104,6 +107,36 @@ A prompt-driven image creation tool with gallery history.
 | Starter page | Central preview of the selected image, left panel with prompt input, seed, steps and CFG controls, right panel with a gallery of generation history. Generation is mocked locally; wire in your own model call |
 | Components | toolbar, panel, pane, action, controls, gallery, text-area, number-input, progress-bar, status-bar, empty-state |
 
+### Pixel editor
+
+A sprite and icon editor on a pixel grid.
+
+| Detail | Description |
+| --- | --- |
+| Starter page | A 16×16 sprite on a pixel grid, toolbar with pencil, eraser, fill and colour picker, mirrored drawing, grid, undo, redo, clear and PNG export. Left panel with the current colour, a palette and the colours in the sprite; right panel with 1x, 2x and 4x previews and the canvas size. Each stroke is one undo step, and the sprite, zoom and colour are saved |
+| Components | pixel-grid, toolbar, panel, pane, swatch-palette, colour-picker, select, status-bar, zoom-controls, shortcut-overlay |
+| Hooks and libs | use-undoable, pixel, keyboard-shortcuts |
+
+### Shader playground
+
+A live GLSL editor with a WebGL preview.
+
+| Detail | Description |
+| --- | --- |
+| Starter page | Code editor on the left with three presets, the preview in the middle, uniforms (speed, scale, two colours) in the right panel. It recompiles as you type; errors are marked on their lines while the last good shader keeps running. Each preset keeps its own edits. Play, pause, restart and PNG export |
+| Components | code-area, controls, select, toolbar, panel, pane, status-bar, empty-state, shortcut-overlay |
+| Extra files | `src/renderer.ts` (WebGL), `src/shaders.ts` (the uniform prelude and presets) |
+
+### Audio
+
+A polyphonic synth with a live oscilloscope and spectrum.
+
+| Detail | Description |
+| --- | --- |
+| Starter page | Oscilloscope and spectrum views, a two-octave on-screen keyboard, and the computer keyboard as a piano (A to ; for white keys, W to P for black, Z and X for octaves). Oscillator, envelope, filter and output panels in the right panel, saved across reloads. Audio starts with the first note |
+| Components | waveform, controls, toolbar, panel, status-bar, shortcut-overlay |
+| Extra files | `src/synth.ts` (the Web Audio engine) |
+
 ### Blank
 
 Just the scaffold shell — bring your own surface.
@@ -130,7 +163,7 @@ Every surface produces the same project structure with surface-specific content 
 | `vite.config.ts` | Vite with React and Tailwind plugins, `@/` alias |
 | `components.json` | Registry config |
 | `AGENTS.md`, `CLAUDE.md` | Guidance for coding agents: use Substrate components, Controls and the timeline. `CLAUDE.md` imports `AGENTS.md` |
-| `.claude/skills/`, `.agents/skills/` | All 17 skills (surface guides and domain references), for Claude Code and other agents |
+| `.claude/skills/`, `.agents/skills/` | All 20 skills (surface guides and domain references), for Claude Code and other agents |
 | `.mcp.json` | Substrate MCP server |
 | `tsconfig.json`, `tsconfig.app.json` | TypeScript config |
 
@@ -138,7 +171,7 @@ Every surface produces the same project structure with surface-specific content 
 
 ## Skills
 
-Every generated project includes 16 skills organised into two tiers.
+Every generated project includes 20 skills organised into two tiers.
 
 ### Surface guides
 
@@ -152,6 +185,9 @@ How-to guides for building specific types of creative tools:
 | animation | Timeline-based tools — keyframes, easing, playback |
 | data-visualisation | Charts and dashboards — Recharts, D3, dataset management |
 | image-generation | AI image tools — prompt UIs, galleries, generation pipelines |
+| pixel-editor | Sprite, icon and tile editors — pixel grids, tools, undo per stroke, export |
+| shader-playground | Live-coding tools — GLSL, compile errors, uniforms, WebGL preview |
+| audio | Sound tools — Web Audio synths, envelopes, keyboards, oscilloscopes |
 | composing-panels | Structuring panels, panes, and property editors |
 | wire-interactions | Connecting undo, clipboard, shortcuts, and selection |
 | create-custom-tool | Building new tools for the toolbar |
@@ -164,11 +200,12 @@ What-to-use references that catalogue every component, hook, and utility:
 | Skill | Covers |
 | --- | --- |
 | substrate-scaffold | Toolbar, Panel, Pane, DocumentTabs, StatusBar, ZoomControls, Breadcrumbs, Resizer |
-| substrate-controls | NumberInput, Slider, NumberSlider, Select, Toggle, TextArea, ColourPicker, ActionControls |
-| substrate-canvas | useViewport, useSelection, useDragReorder, snap, boundingBox |
+| substrate-controls | NumberInput, Slider, NumberSlider, Select, Toggle, TextArea, CodeArea, ColourPicker, ActionControls |
+| substrate-canvas | useViewport, useSelection, useDragReorder, snap, boundingBox, PixelGrid |
 | substrate-nodes | Node cards, typed ports, port colour theming |
 | substrate-feedback | Toast, ProgressBar, Badge, EmptyState, CommandPalette, ContextMenu, ShortcutOverlay |
 | substrate-interaction | useUndoable, useClipboard, createKeyboardShortcuts, HistoryControls, LayerList, TreeList |
+| install-components | Every component, hook and lib, and the command that installs it |
 
 ---
 
@@ -180,7 +217,7 @@ npx create-substrate [project-name] [options]
 
 | Flag | Description |
 | --- | --- |
-| `--surface <type>` | Surface type: `canvas-2d`, `3d-scene`, `animation`, `node-editor`, `data-vis`, `image-gen`, `blank` |
+| `--surface <type>` | Surface type: `canvas-2d`, `3d-scene`, `animation`, `node-editor`, `data-vis`, `image-gen`, `pixel-editor`, `shader`, `audio`, `blank` |
 | `--pm <manager>` | Package manager: `npm`, `pnpm`, `bun`. Defaults to the one that ran the command |
 | `-y, --yes` | Accept defaults for anything not passed: name `my-substrate-app`, surface `canvas-2d` |
 | `--skip-install` | Skip dependency installation |
