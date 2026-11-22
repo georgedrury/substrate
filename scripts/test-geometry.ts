@@ -8,7 +8,12 @@ import {
 	handlePosition,
 	normalizeAngle,
 	resizeBounds,
+	rotateBoxAbout,
+	rotatePoint,
 	rotatedBounds,
+	rotatedCorners,
+	scaleBoxWithin,
+	selectionBounds,
 	snapAngle,
 } from "../registry/substrate/lib/math"
 import { snapBounds } from "../registry/substrate/lib/snap"
@@ -141,6 +146,48 @@ expect(arranged(["c", "d"], "backward") === "acdbe", "neighbours move backward t
 expect(arranged(["e"], "forward") === "abcde", "the top element can't go further forward")
 expect(arranged(["a"], "backward") === "abcde", "the bottom element can't go further back")
 expect(arranged(["d", "e"], "forward") === "abcde", "a selection already on top stays put")
+
+// Transforming several elements together
+const nearBounds = (a: { x: number; y: number; width: number; height: number } | null, b: { x: number; y: number; width: number; height: number }) =>
+	a !== null && near(a.x, b.x) && near(a.y, b.y) && near(a.width, b.width) && near(a.height, b.height)
+const twoBoxes = [{ x: 0, y: 0, width: 10, height: 10, rotation: 0 }, { x: 50, y: 20, width: 10, height: 30, rotation: 0 }]
+expect(nearBounds(selectionBounds(twoBoxes), { x: 0, y: 0, width: 60, height: 50 }), "the selection box surrounds every box")
+expect(selectionBounds([]) === null, "an empty selection has no box")
+expect(nearBounds(scaleBoxWithin({ x: 10, y: 10, width: 20, height: 20 }, 0, { x: 0, y: 0, width: 100, height: 100 }, { x: 0, y: 0, width: 200, height: 50 }), { x: 20, y: 5, width: 40, height: 10 }), "an upright box scales with the selection")
+const flatFrom = { x: 0, y: 0, width: 0, height: 100 }
+expect(nearBounds(scaleBoxWithin({ x: 0, y: 0, width: 0, height: 100 }, 0, flatFrom, { x: 0, y: 0, width: 1, height: 50 }), { x: 0, y: 0, width: 0, height: 50 }), "a selection with no width doesn't divide by zero")
+
+for (let i = 0; i < 1000; i++) {
+	// Several boxes, some rotated, then the selection resized by a random handle
+	const items = Array.from({ length: 2 + Math.floor(random(0, 4)) }, () => ({
+		x: random(-200, 200), y: random(-200, 200), width: random(5, 120), height: random(5, 120),
+		rotation: random(0, 1) < 0.5 ? 0 : [90, -90, 180, random(-180, 180)][Math.floor(random(0, 4))],
+	}))
+	const from = selectionBounds(items)!
+	const handle = HANDLES[Math.floor(random(0, HANDLES.length))]
+	const to = resizeBounds(from, handle, { x: random(-150, 150), y: random(-150, 150) }, 0)
+	const uniform = { ...to, height: from.height * (to.width / from.width) }
+	const square = items.every((item) => item.rotation % 90 === 0)
+
+	// Proportional resizes, and resizes where every box is square to the axes, fill the new box exactly
+	const scaledUniform = items.map((item) => ({ ...scaleBoxWithin(item, item.rotation, from, uniform), rotation: item.rotation }))
+	expect(nearBounds(selectionBounds(scaledUniform), uniform), `a proportional resize fills the new box (${handle})`)
+	if (square) {
+		const scaled = items.map((item) => ({ ...scaleBoxWithin(item, item.rotation, from, to), rotation: item.rotation }))
+		expect(nearBounds(selectionBounds(scaled), to), `boxes square to the axes fill the resized box (${handle})`)
+	}
+
+	// Rotating about a pivot moves every corner round that pivot
+	const pivot = { x: random(-100, 100), y: random(-100, 100) }
+	const delta = random(-180, 180)
+	const item = items[0]
+	const turnedBox = rotateBoxAbout(item, item.rotation, pivot, delta)
+	const after = rotatedCorners({ ...item, x: turnedBox.x, y: turnedBox.y }, turnedBox.rotation)
+	const expected = rotatedCorners(item, item.rotation).map((corner) => rotatePoint(corner, pivot, delta))
+	expect(after.every((corner, k) => near(corner.x, expected[k].x) && near(corner.y, expected[k].y)), "rotating about a pivot turns every corner about it")
+}
+const ownCentre = rotateBoxAbout({ x: 0, y: 0, width: 40, height: 20 }, 10, { x: 20, y: 10 }, 30)
+expect(near(ownCentre.x, 0) && near(ownCentre.y, 0) && near(ownCentre.rotation, 40), "rotating about its own centre only changes the angle")
 
 // Angle readout
 expect(formatAngle(0) === "0°", "zero reads 0°")

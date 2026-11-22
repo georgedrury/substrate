@@ -14,7 +14,7 @@ import {
 	renderSnapLines,
 	renderReadout,
 } from "@/components/substrate/renderer"
-import { worldToScreen } from "@/lib/substrate/math"
+import { worldToScreen, selectionBounds } from "@/lib/substrate/math"
 import type { SnapLine } from "@/lib/substrate/snap"
 import type { Point, Bounds } from "@/lib/substrate/types"
 
@@ -28,6 +28,8 @@ export interface DragState {
 	snapLines: SnapLine[]
 	/** A label that follows the pointer during a drag, such as the angle while rotating. Screen space */
 	readout: { text: string; at: Point } | null
+	/** While several elements are rotated together, the box around them as it turns. World space */
+	selectionFrame: { bounds: Bounds; rotation: number } | null
 }
 
 export function useCanvasRenderer(
@@ -48,6 +50,7 @@ export function useCanvasRenderer(
 		dragType: null,
 		snapLines: [],
 		readout: null,
+		selectionFrame: null,
 	})
 
 	const markDirty = useCallback(() => {
@@ -156,21 +159,26 @@ export function useCanvasRenderer(
 			ctx.restore() // Back to screen space
 
 			// Selection UI (screen space)
-			for (const id of selectedIds) {
-				const el = elements[id]
-				if (!el) continue
-				const topLeft = worldToScreen({ x: el.x, y: el.y }, camera)
-				const screenBounds: Bounds = {
-					x: topLeft.x,
-					y: topLeft.y,
-					width: el.width * camera.zoom,
-					height: el.height * camera.zoom,
-				}
-				renderSelectionBox(ctx, screenBounds, camera.zoom, el.rotation)
-				// Handles belong to a single selection; several elements can't share them
-				if (selectedIds.size === 1) {
-					renderResizeHandles(ctx, screenBounds, camera.zoom, el.rotation)
-					renderRotateHandle(ctx, screenBounds, camera.zoom, el.rotation)
+			const toScreenBounds = (b: Bounds): Bounds => {
+				const topLeft = worldToScreen({ x: b.x, y: b.y }, camera)
+				return { x: topLeft.x, y: topLeft.y, width: b.width * camera.zoom, height: b.height * camera.zoom }
+			}
+			const selected = [...selectedIds].map((id) => elements[id]).filter((el) => el !== undefined)
+			for (const el of selected) {
+				renderSelectionBox(ctx, toScreenBounds(el), camera.zoom, el.rotation)
+			}
+			if (selected.length === 1) {
+				const el = selected[0]
+				renderResizeHandles(ctx, toScreenBounds(el), camera.zoom, el.rotation)
+				renderRotateHandle(ctx, toScreenBounds(el), camera.zoom, el.rotation)
+			} else if (selected.length > 1) {
+				// Several elements share one box, which turns with them during a rotate
+				const frame = drag.selectionFrame ?? { bounds: selectionBounds(selected), rotation: 0 }
+				if (frame.bounds) {
+					const screen = toScreenBounds(frame.bounds)
+					renderSelectionBox(ctx, screen, camera.zoom, frame.rotation)
+					renderResizeHandles(ctx, screen, camera.zoom, frame.rotation)
+					renderRotateHandle(ctx, screen, camera.zoom, frame.rotation)
 				}
 			}
 

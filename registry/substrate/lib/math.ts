@@ -242,3 +242,58 @@ export function resizeBounds(
   }
   return { x: centre.x - width / 2, y: centre.y - height / 2, width, height }
 }
+
+// ── Transforming several elements together ──
+
+/** The axis-aligned box around several boxes, each rotated about its own centre. Null when empty */
+export function selectionBounds(items: Array<Bounds & { rotation: number }>): Bounds | null {
+  if (items.length === 0) return null
+  let minX = Infinity
+  let minY = Infinity
+  let maxX = -Infinity
+  let maxY = -Infinity
+  for (const item of items) {
+    const b = rotatedBounds(item, item.rotation)
+    minX = Math.min(minX, b.x)
+    minY = Math.min(minY, b.y)
+    maxX = Math.max(maxX, b.x + b.width)
+    maxY = Math.max(maxY, b.y + b.height)
+  }
+  return { x: minX, y: minY, width: maxX - minX, height: maxY - minY }
+}
+
+/**
+ * Where a box goes when the selection around it is resized from `from` to
+ * `to`. Its centre keeps its place relative to the selection, and its size
+ * stretches along its own axes, so a rotated box stays a rotated box of the
+ * same angle. Exact for upright boxes and for proportional resizes.
+ */
+export function scaleBoxWithin(box: Bounds, rotation: number, from: Bounds, to: Bounds): Bounds {
+  const sx = from.width === 0 ? 1 : to.width / from.width
+  const sy = from.height === 0 ? 1 : to.height / from.height
+  const centre = boundsCenter(box)
+  const x = to.x + (centre.x - from.x) * sx
+  const y = to.y + (centre.y - from.y) * sy
+  const rad = (rotation * Math.PI) / 180
+  const cos = Math.cos(rad)
+  const sin = Math.sin(rad)
+  // How much the box's own x and y axes stretch under the selection's scale
+  const width = box.width * Math.hypot(sx * cos, sy * sin)
+  const height = box.height * Math.hypot(sx * sin, sy * cos)
+  return { x: x - width / 2, y: y - height / 2, width, height }
+}
+
+/** Turn a box about `pivot` by `delta` degrees: its centre swings round the pivot and its own rotation grows */
+export function rotateBoxAbout(
+  box: Bounds,
+  rotation: number,
+  pivot: Point,
+  delta: number,
+): { x: number; y: number; rotation: number } {
+  const centre = rotatePoint(boundsCenter(box), pivot, delta)
+  return {
+    x: centre.x - box.width / 2,
+    y: centre.y - box.height / 2,
+    rotation: normalizeAngle(rotation + delta),
+  }
+}

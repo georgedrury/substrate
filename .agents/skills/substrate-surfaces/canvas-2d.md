@@ -164,7 +164,7 @@ Selection and history are not saved, which is usually what you want. Seed a star
 
 ## Current limits
 
-- **Rotation** works on a single selection: drag the round handle above it (hold Shift to snap to 15°), and the box, handles and cursors turn with the shape. Resizing a rotated shape keeps the opposite corner fixed. Several selected elements can be moved and deleted but not rotated or resized together; there is no group transform.
+- **Rotation and resizing** work on one element or several. One element gets its own box, which turns with it; resizing a rotated shape keeps the opposite corner fixed. Several selected elements share one upright box: resizing it scales their positions and sizes, and the rotate handle turns them about its centre (the readout shows the turn). A rotated shape in a multi-selection keeps its angle when the box is stretched unevenly, so it stretches along its own axes rather than skewing. Text is resized as a box; the font size doesn't change
 - **Text:** a click with the text tool makes a 160×32 note. Text is edited through a properties panel (`textStyle.content`); there is no on-canvas editing.
 - **Hidden and locked layers** (`visible: false`, `locked: true`) are skipped by hit-testing, so they can't be selected on the canvas.
 

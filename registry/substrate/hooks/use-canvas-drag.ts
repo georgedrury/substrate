@@ -1,7 +1,7 @@
 "use client"
 
 import { useRef, useCallback } from "react"
-import type { Point, HandlePosition } from "@/lib/substrate/types"
+import type { Point, Bounds, HandlePosition } from "@/lib/substrate/types"
 
 export type DragType = "create" | "move" | "resize" | "rotate" | "marquee" | "pan"
 
@@ -12,9 +12,13 @@ export interface DragInfo {
   currentWorld: Point
   currentScreen: Point
   handle?: HandlePosition
-  /** Set for a rotate drag: the element, its centre in world space, and where the turn started */
-  rotate?: { id: string; center: Point; startAngle: number; startRotation: number }
+  /** Set for a rotate drag: the point everything turns about, in world space, and the pointer's angle from it at the start */
+  rotate?: { center: Point; startAngle: number }
   elementStartPositions?: Record<string, { x: number; y: number; width: number; height: number }>
+  /** Set for a rotate drag, and a resize of several elements: each element's box and rotation at the start */
+  elementStartTransforms?: Record<string, Bounds & { rotation: number }>
+  /** Set when several elements are resized or rotated: the box around them at the start, in world space */
+  selectionStart?: Bounds
 }
 
 export function useCanvasDrag() {

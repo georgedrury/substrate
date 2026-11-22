@@ -27,6 +27,9 @@ import {
   snapAngle,
   boundsCenter,
   formatAngle,
+  selectionBounds,
+  scaleBoxWithin,
+  rotateBoxAbout,
 } from "@/lib/substrate/math"
 import type { Point, Handle, DesignElement, Bounds, HandlePosition } from "@/lib/substrate/types"
 
@@ -120,29 +123,41 @@ export function useCanvasInteraction(
       }
 
       if (activeTool === "select") {
-        // Check resize handle first
+        // Handles first: a single element's own, or the box around several
         const handle = getHandleAtScreenPoint(screenPoint)
-        if (handle && selectedIds.size === 1) {
-          const id = [...selectedIds][0]
-          const el = elements[id]
-          if (el) {
-            setActiveHandle(handle)
-            const base = {
-              startWorld: worldPoint,
-              startScreen: screenPoint,
-              currentWorld: worldPoint,
-              currentScreen: screenPoint,
-            }
+        const selected = [...selectedIds].filter((id) => elements[id])
+        if (handle && selected.length > 0) {
+          setActiveHandle(handle)
+          const base = {
+            startWorld: worldPoint,
+            startScreen: screenPoint,
+            currentWorld: worldPoint,
+            currentScreen: screenPoint,
+          }
+          const transforms: Record<string, Bounds & { rotation: number }> = {}
+          for (const id of selected) {
+            const el = elements[id]
+            transforms[id] = { x: el.x, y: el.y, width: el.width, height: el.height, rotation: el.rotation }
+          }
+          const single = selected.length === 1 ? elements[selected[0]] : null
+          const box = single ?? selectionBounds(selected.map((id) => elements[id]))
+          if (box) {
             if (handle === "rotate") {
-              const center = boundsCenter(el)
+              const center = boundsCenter(box)
               startDrag({
                 ...base,
                 type: "rotate",
-                rotate: {
-                  id,
-                  center,
-                  startAngle: angleBetween(center, worldPoint),
-                  startRotation: el.rotation,
+                rotate: { center, startAngle: angleBetween(center, worldPoint) },
+                elementStartTransforms: transforms,
+                selectionStart: single ? undefined : box,
+              })
+            } else if (single) {
+              startDrag({
+                ...base,
+                type: "resize",
+                handle,
+                elementStartPositions: {
+                  [single.id]: { x: single.x, y: single.y, width: single.width, height: single.height },
                 },
               })
             } else {
@@ -150,9 +165,8 @@ export function useCanvasInteraction(
                 ...base,
                 type: "resize",
                 handle,
-                elementStartPositions: {
-                  [id]: { x: el.x, y: el.y, width: el.width, height: el.height },
-                },
+                elementStartTransforms: transforms,
+                selectionStart: box,
               })
             }
             return
@@ -216,7 +230,7 @@ export function useCanvasInteraction(
     [
       activeTool, getCanvasPoint, toWorld, getHandleAtScreenPoint,
       getElementAtScreenPoint, selectedIds, elements,
-      select, toggleSelection, deselectAll, startDrag, pushSnapshot,
+      select, toggleSelection, deselectAll, startDrag,
     ]
   )
 
@@ -287,13 +301,35 @@ export function useCanvasInteraction(
         }
 
         case "resize": {
-          if (!drag.elementStartPositions || !drag.handle) break
-          const [id, start] = Object.entries(drag.elementStartPositions)[0]
+          if (!drag.handle) break
           const dx = worldPoint.x - drag.startWorld.x
           const dy = worldPoint.y - drag.startWorld.y
-          const rotation = useDocumentStore.getState().elements[id]?.rotation ?? 0
           const delta = { x: dx, y: dy }
           let lines: SnapLine[] = []
+
+          // Several elements: resize the box around them, then fit each one into it
+          if (drag.selectionStart && drag.elementStartTransforms) {
+            const from = drag.selectionStart
+            const ids = Object.keys(drag.elementStartTransforms)
+            const snap = e.metaKey || e.ctrlKey ? null : snapTargets(new Set(ids))
+            if (snap) {
+              const provisional = resizeBounds(from, drag.handle, delta, 0)
+              const snapped = snapBounds(provisional, snap.targets, { ...snap, edges: resizeEdges(drag.handle) })
+              delta.x += snapped.dx
+              delta.y += snapped.dy
+              lines = snapped.lines
+            }
+            const to = resizeBounds(from, drag.handle, delta, 0)
+            dragStateRef.current.snapLines = lines
+            for (const [id, start] of Object.entries(drag.elementStartTransforms)) {
+              updateElement(id, scaleBoxWithin(start, start.rotation, from, to))
+            }
+            break
+          }
+
+          if (!drag.elementStartPositions) break
+          const [id, start] = Object.entries(drag.elementStartPositions)[0]
+          const rotation = useDocumentStore.getState().elements[id]?.rotation ?? 0
 
           // A rotated edge doesn't move along an axis, so only upright shapes snap
           const snap = rotation !== 0 || e.metaKey || e.ctrlKey ? null : snapTargets(new Set([id]))
@@ -311,10 +347,26 @@ export function useCanvasInteraction(
         }
 
         case "rotate": {
-          if (!drag.rotate) break
-          const { id, center, startAngle, startRotation } = drag.rotate
-          const turned = startRotation + angleBetween(center, worldPoint) - startAngle
-          const rotation = normalizeAngle(e.shiftKey ? snapAngle(turned, ROTATE_SNAP) : turned)
+          if (!drag.rotate || !drag.elementStartTransforms) break
+          const { center, startAngle } = drag.rotate
+          const turned = angleBetween(center, worldPoint) - startAngle
+          const starts = Object.entries(drag.elementStartTransforms)
+
+          if (drag.selectionStart) {
+            // Several elements turn together about the centre of the box around them
+            const delta = e.shiftKey ? snapAngle(turned, ROTATE_SNAP) : turned
+            for (const [id, start] of starts) {
+              updateElement(id, rotateBoxAbout(start, start.rotation, center, delta))
+            }
+            dragStateRef.current.selectionFrame = { bounds: drag.selectionStart, rotation: delta }
+            dragStateRef.current.readout = { text: formatAngle(delta), at: screenPoint }
+            break
+          }
+
+          // One element: snap its own angle, not the turn, so Shift lands on 0°, 15°, 30°...
+          const [id, start] = starts[0]
+          const target = start.rotation + turned
+          const rotation = normalizeAngle(e.shiftKey ? snapAngle(target, ROTATE_SNAP) : target)
           updateElement(id, { rotation })
           dragStateRef.current.readout = { text: formatAngle(rotation), at: screenPoint }
           break
@@ -353,6 +405,7 @@ export function useCanvasInteraction(
       dragStateRef.current.dragType = null
       dragStateRef.current.snapLines = []
       dragStateRef.current.readout = null
+      dragStateRef.current.selectionFrame = null
 
       if (!drag) return
 

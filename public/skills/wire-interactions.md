@@ -38,8 +38,8 @@ Keyboard events (DOM)
 | `panning` | Middle-click, or hand tool drag | Update camera via `setCamera` | Return to idle |
 | `creating` | Drag with shape tool on empty canvas | Preview element dimensions | Commit new element to store |
 | `moving` | Drag on selected element | Update element positions, snapped with `snapBounds` and guides shown | Commit positions |
-| `resizing` | Drag on resize handle | Update element bounds | Commit bounds |
-| `rotating` | Drag on the rotate handle above a single selection | Turn the element about its centre (hold Shift to snap to 15°) | Commit rotation |
+| `resizing` | Drag on resize handle | Update element bounds; with several selected, resize the box around them and fit each into it with `scaleBoxWithin` | Commit bounds |
+| `rotating` | Drag on the rotate handle | Turn the element about its centre, or several about the centre of the box around them with `rotateBoxAbout` (hold Shift to snap to 15°) | Commit rotation |
 | `marquee_selecting` | Drag on empty canvas with select tool | Draw selection rectangle | Select contained elements |
 
 ### Pointer down logic
@@ -115,8 +115,10 @@ interface DragInfo {
   currentWorld: Point      // Current position (updated on every move)
   currentScreen: Point
   handle?: HandlePosition  // Which resize handle, if resizing
-  rotate?: { id, center, startAngle, startRotation }  // Set for a rotate drag
-  elementStartPositions?: Record<string, { x, y, width, height }>  // Snapshot for move/resize
+  rotate?: { center, startAngle }  // Set for a rotate drag: the pivot and the pointer's starting angle from it
+  elementStartPositions?: Record<string, { x, y, width, height }>  // Snapshot for move and single resize
+  elementStartTransforms?: Record<string, { x, y, width, height, rotation }>  // Snapshot for rotate and multi-resize
+  selectionStart?: Bounds  // The box around several elements at the start of a multi-resize or rotate
 }
 ```
 
