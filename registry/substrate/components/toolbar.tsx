@@ -120,6 +120,7 @@ function ToolbarToggle({
 				"[&_svg]:pointer-events-none [&_svg]:shrink-0",
 				className,
 			)}
+			aria-label={tooltip}
 			{...props}
 		>
 			{children}

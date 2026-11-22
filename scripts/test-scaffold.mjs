@@ -20,6 +20,7 @@ import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { chromium } from "playwright"
+import { AxeBuilder } from "@axe-core/playwright"
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..")
 const registry = JSON.parse(readFileSync(join(root, "registry.json"), "utf-8"))
@@ -104,6 +105,20 @@ function freePort() {
 }
 
 // Serve the built app and load it, collecting anything the page throws
+// axe's serious and critical findings: missing labels, unreadable contrast,
+// broken ARIA. Moderate and minor ones are left to judgement.
+const BLOCKING_IMPACT = new Set(["serious", "critical"])
+
+async function accessibilityProblems(page, scheme) {
+	const { violations } = await new AxeBuilder({ page }).analyze()
+	return violations
+		.filter((violation) => BLOCKING_IMPACT.has(violation.impact))
+		.map((violation) => {
+			const where = violation.nodes.slice(0, 3).map((node) => node.target.join(" ")).join(" | ")
+			return `${scheme}: a11y ${violation.impact} ${violation.id} (${violation.nodes.length}): ${violation.help} at ${where}`
+		})
+}
+
 async function smoke(cwd, name) {
 	const port = await freePort()
 	// Run vite directly so that killing it does not leave a server behind
@@ -135,6 +150,7 @@ async function smoke(cwd, name) {
 			// The starter should follow the system theme
 			const dark = await page.evaluate(() => document.documentElement.classList.contains("dark"))
 			if (dark !== (scheme === "dark")) problems.push(`${scheme}: page did not follow the system theme`)
+			problems.push(...(await accessibilityProblems(page, scheme)))
 			if (shots) await page.screenshot({ path: join(shots, `${name}-${scheme}.png`) })
 			await context.close()
 		}

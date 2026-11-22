@@ -209,6 +209,7 @@ function NumberInput({
 				onBlur={handleBlur}
 				onKeyDown={handleKeyDown}
 				disabled={disabled}
+				aria-label={label}
 				className={cn(
 					"flex-1 min-w-0 bg-transparent text-xs outline-none",
 					"px-2 py-0.5 tabular-nums",

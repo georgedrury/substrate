@@ -132,6 +132,7 @@ export default function App() {
               <div className="grid grid-cols-2 gap-2">
                 <NumberInput
                   label="T"
+                  aria-label="Current time"
                   value={currentTime}
                   onChange={setCurrentTime}
                   min={0}
@@ -141,6 +142,7 @@ export default function App() {
                 />
                 <NumberInput
                   label="D"
+                  aria-label="Duration"
                   value={duration}
                   onChange={setDuration}
                   min={1}

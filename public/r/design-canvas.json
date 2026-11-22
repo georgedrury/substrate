@@ -27,7 +27,7 @@
     },
     "light": {
       "canvas": "oklch(.97 0.0 0)",
-      "canvas-foreground": "oklch(0.556 0 0)"
+      "canvas-foreground": "oklch(0.53 0 0)"
     },
     "dark": {
       "canvas": "oklch(17.764% 0.00002 271.152)",
