@@ -36,6 +36,7 @@ import {
 	type Groups,
 } from "../registry/substrate/lib/groups"
 import type { HandlePosition } from "../registry/substrate/types"
+import { createPixels, floodFill, lineCells, setPixels, usedColours } from "../registry/substrate/lib/pixel"
 
 const OPPOSITE: Record<HandlePosition, HandlePosition> = {
 	nw: "se", n: "s", ne: "sw", e: "w", se: "nw", s: "n", sw: "ne", w: "e",
@@ -356,6 +357,36 @@ expect(oklchToHex("oklch(62.8% 0.2577 29.23deg)")?.hex === "#ff0000", "percentag
 expect(oklchToHex("oklch(0.6 0.2 250 / 0.1)")?.alpha === 0.1, "alpha parses")
 expect(oklchToHex("oklch(0.9 0.4 150)")?.hex.length === 7, "colours outside sRGB clip to valid hex")
 expect(oklchToHex("#123456") === null, "non-OKLCH colours are left alone")
+// ── Pixel helpers ──
+
+// A line from one cell to another is continuous: each step moves at most one
+// cell each way, so a fast drag never leaves gaps
+for (let i = 0; i < 500; i++) {
+	const from = { x: Math.round(random(-40, 40)), y: Math.round(random(-40, 40)) }
+	const to = { x: Math.round(random(-40, 40)), y: Math.round(random(-40, 40)) }
+	const cells = lineCells(from, to)
+	const ends = cells[0].x === from.x && cells[0].y === from.y && cells.at(-1)?.x === to.x && cells.at(-1)?.y === to.y
+	const steps = cells.every((cell, index) => index === 0 || (Math.abs(cell.x - cells[index - 1].x) <= 1 && Math.abs(cell.y - cells[index - 1].y) <= 1))
+	expect(ends && steps && cells.length === Math.max(Math.abs(to.x - from.x), Math.abs(to.y - from.y)) + 1, `lineCells from ${JSON.stringify(from)} to ${JSON.stringify(to)}`)
+}
+
+// Flood fill stays inside a closed outline and goes through edges, not corners
+{
+	const size = 5
+	const wall = "#000"
+	let image = createPixels(size, size)
+	// A ring of wall around the middle cell, and a diagonal-only gap at a corner
+	const ring = [{ x: 1, y: 1 }, { x: 2, y: 1 }, { x: 3, y: 1 }, { x: 1, y: 2 }, { x: 3, y: 2 }, { x: 1, y: 3 }, { x: 2, y: 3 }, { x: 3, y: 3 }]
+	image = setPixels(image, size, size, ring, wall)
+	const inside = floodFill(image, size, size, 2, 2, "#f00")
+	expect(inside[2 * size + 2] === "#f00" && inside.filter((cell) => cell === "#f00").length === 1, "flood fill stays inside the ring")
+	const outside = floodFill(image, size, size, 0, 0, "#0f0")
+	expect(outside.filter((cell) => cell === "#0f0").length === size * size - ring.length - 1, "flood fill covers the outside but not the ring's middle")
+	expect(floodFill(image, size, size, 2, 1, wall) === image, "filling with the same colour returns the same array")
+	expect(setPixels(image, size, size, [{ x: 9, y: 9 }], "#fff") === image, "painting outside the image changes nothing")
+	expect(image.every((cell, index) => cell === (ring.some((r) => r.y * size + r.x === index) ? wall : null)), "helpers don't change the array they are given")
+	expect(JSON.stringify(usedColours(outside)) === JSON.stringify(["#0f0", wall]), "usedColours orders by count")
+}
 
 if (failures.length > 0) {
 	console.error(`${failures.length} of ${checks} checks failed`)

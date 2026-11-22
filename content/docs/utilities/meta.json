@@ -4,6 +4,7 @@
 		"snap",
 		"bounding-box",
 		"canvas-export",
-		"groups"
+		"groups",
+		"pixel"
 	]
 }

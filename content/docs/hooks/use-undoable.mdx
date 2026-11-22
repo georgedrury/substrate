@@ -31,24 +31,21 @@ function Editor() {
     }))
   }
 
+  // Hand over the current state so the other stack can bring it back
   function handleUndo() {
-    const previous = undo()
+    const previous = undo(state)
     if (previous) setState(previous)
   }
 
   function handleRedo() {
-    const next = redo()
+    const next = redo(state)
     if (next) setState(next)
   }
 
   return (
     <>
-      <HistoryControls
-        canUndo={canUndo}
-        canRedo={canRedo}
-        onUndo={handleUndo}
-        onRedo={handleRedo}
-      />
+      <button onClick={handleUndo} disabled={!canUndo}>Undo</button>
+      <button onClick={handleRedo} disabled={!canRedo}>Redo</button>
       {/* Canvas */}
     </>
   )
@@ -57,7 +54,9 @@ function Editor() {
 
 ## Design
 
-The hook stores history in refs rather than state to avoid re-renders on every snapshot push. It only triggers a re-render (via a counter state) when `canUndo` or `canRedo` changes. The `undo()` and `redo()` functions return the restored state (or `null` if empty) – the caller is responsible for applying it.
+The hook stores history in refs rather than state to avoid re-renders on every snapshot push. It only triggers a re-render (via a counter state) when `canUndo` or `canRedo` changes. The `undo(current)` and `redo(current)` functions return the restored state (or `null` if empty), and the caller applies it. Pass the current state: `undo` moves it onto the redo stack and `redo` moves it back, so without it there is nothing to redo.
+
+`HistoryControls` is wired to the 2D canvas's document store, so pair this hook with your own buttons, as above.
 
 This pattern keeps the hook generic and framework-agnostic. It works equally well with `useState`, Zustand, or any external state management.
 
@@ -74,8 +73,8 @@ This pattern keeps the hook generic and framework-agnostic. It works equally wel
 | Property | Type | Description |
 | --- | --- | --- |
 | `pushSnapshot` | `(state: T) => void` | Save the current state before a mutation |
-| `undo` | `() => T \| null` | Pop the previous state, or `null` |
-| `redo` | `() => T \| null` | Pop the next state, or `null` |
+| `undo` | `(current?: T) => T \| null` | The previous state, or `null`. Pass the current state so redo can restore it |
+| `redo` | `(current?: T) => T \| null` | The next state, or `null`. Pass the current state so it can be undone again |
 | `canUndo` | `boolean` | Whether undo is available |
 | `canRedo` | `boolean` | Whether redo is available |
 | `undoCount` | `number` | Number of undo states |

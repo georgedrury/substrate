@@ -37,11 +37,14 @@ The surface is the heart of the playground — the central area where the main i
 | Surface            | Best for                                                  | Skill                                         |
 | ------------------ | --------------------------------------------------------- | --------------------------------------------- |
 | 2D canvas          | Shape editors, diagrams, whiteboards, node graphs         | `canvas-2d`                   |
-| 3D scene           | Product viewers, scene builders, shader playgrounds       | `3d-scene`                     |
+| 3D scene           | Product viewers, scene builders, material editors         | `3d-scene`                     |
 | Animation          | Timeline editors, motion prototyping, easing explorers    | `animation`                   |
 | Image generation   | Prompt-driven image tools, texture generators, inpainting | `image-generation`     |
 | Data visualisation | Chart editors, dashboard builders, data explorers         | `data-visualisation` |
 | Node editor        | Visual programming, shader graphs, data pipelines         | `substrate-nodes`       |
+| Pixel editor       | Sprite editors, icon makers, tile and texture painters    | `pixel-editor`          |
+| Shader playground  | Live GLSL editing, generative backgrounds, code that renders | `shader-playground`  |
+| Audio              | Synths, sound design tools, sequencers, visualisers       | `audio`                 |
 
 Read the relevant surface skill for setup instructions, dependencies, and architecture patterns.
 

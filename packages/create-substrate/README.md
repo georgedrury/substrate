@@ -17,11 +17,14 @@ npx create-substrate my-editor --surface canvas-2d --pm pnpm
 | `--surface` | For |
 | --- | --- |
 | `canvas-2d` | Shape editors, whiteboards, diagram tools |
-| `3d-scene` | Product viewers, architectural tools, shader playgrounds |
+| `3d-scene` | Product viewers, scene builders, material editors |
 | `animation` | Keyframe editors, motion graphics, easing explorers |
 | `node-editor` | Visual programming, shader graphs, data pipelines |
 | `data-vis` | Charts, dashboards, analytics explorers |
 | `image-gen` | AI image tools, prompt-driven workflows |
+| `pixel-editor` | Sprite editors, icon makers, tile and texture tools |
+| `shader` | Live GLSL editing, generative backgrounds, effect tuning |
+| `audio` | Synths, sound design tools, visualisers |
 | `blank` | Scaffold only; bring your own surface |
 
 ## Options
@@ -53,7 +56,7 @@ Docs: [substrate.georgedrury.co.uk/docs/create-substrate](https://substrate.geor
 
 ## Acknowledgements
 
-The 3D scene and image generation starters use Substrate's `Controls`, which is built on [DialKit](https://github.com/joshpuckett/dialkit) by Josh Puckett (MIT). Those projects depend on the `dialkit` package.
+The 3D scene, data vis, image generation, shader and audio starters use Substrate's `Controls`, which is built on [DialKit](https://github.com/joshpuckett/dialkit) by Josh Puckett (MIT). Those projects depend on the `dialkit` package.
 
 ## Licence
 

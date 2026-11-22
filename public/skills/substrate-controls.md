@@ -182,6 +182,16 @@ Auto-resizing textarea with `minRows` / `maxRows`. Shares border/bg styling with
 
 ---
 
+### CodeArea
+
+`registry/substrate/components/code-area.tsx`
+
+Monospace code field with line numbers. `errors` (`[{ line, message }]`, 1-based) marks lines in the gutter and shows the first message in the footer as an alert; `language` labels the footer otherwise. Tab and Shift+Tab indent and outdent, Enter keeps the indent, and all of them stay in the browser's undo history. Escape lets the next Tab leave the field, so it never traps the keyboard.
+
+**When to use**: Code the user edits and the app runs: shaders, expressions, JSON settings, small DSLs. See **shader-playground**. For prose, use TextArea.
+
+---
+
 ### ColourPicker
 
 `registry/substrate/components/colour-picker.tsx`
@@ -198,7 +208,7 @@ Colour picker with a hex input. `value` accepts any CSS colour (hex, `oklch()`, 
 
 Grid of colour swatches. Exports `MATERIAL_COLOURS` (24) and `TAILWIND_COLOURS` (16) presets.
 
-**Props**: `colours`, `columns` (default 8), `selected`, `onSelect`
+**Props**: `colours`, `columns` (default 8), `value` (the selected colour), `onSelect`
 
 **When to use**: Quick colour selection from a predefined palette. Often paired with ColourPicker.
 

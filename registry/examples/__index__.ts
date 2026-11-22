@@ -23,6 +23,9 @@ import NumberSliderDemo from "./number-slider-demo"
 import ControlsDemo from "./controls-demo"
 import SpringEditorDemo from "./spring-editor-demo"
 import XYPadDemo from "./xy-pad-demo"
+import PixelGridDemo from "./pixel-grid-demo"
+import CodeAreaDemo from "./code-area-demo"
+import WaveformDemo from "./waveform-demo"
 import ImagePickerDemo from "./image-picker-demo"
 import ControlsTimelineDemo from "./controls-timeline-demo"
 import ActionColour from "./action-colour"
@@ -248,6 +251,18 @@ export const Index: Record<string, ExampleEntry> = {
 	"xy-pad-demo": {
 		component: XYPadDemo,
 		filePath: "registry/examples/xy-pad-demo.tsx",
+	},
+	"pixel-grid-demo": {
+		component: PixelGridDemo,
+		filePath: "registry/examples/pixel-grid-demo.tsx",
+	},
+	"code-area-demo": {
+		component: CodeAreaDemo,
+		filePath: "registry/examples/code-area-demo.tsx",
+	},
+	"waveform-demo": {
+		component: WaveformDemo,
+		filePath: "registry/examples/waveform-demo.tsx",
 	},
 	"image-picker-demo": {
 		component: ImagePickerDemo,

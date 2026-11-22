@@ -1,6 +1,6 @@
 ---
 name: substrate-surfaces
-description: Build creative surfaces for Substrate playgrounds — 2D canvas, 3D scenes, animation timelines, image generation, data visualisation. Covers the surface abstraction, integration with the Substrate scaffold (toolbar, panels, stores), and architecture patterns for each surface type. Triggers when creating a new playground, choosing a rendering engine, wiring a viewport to panels, or building any creative tool with Substrate.
+description: Build creative surfaces for Substrate playgrounds — 2D canvas, 3D scenes, animation timelines, image generation, data visualisation, pixel editors, shader playgrounds, audio. Covers the surface abstraction, integration with the Substrate scaffold (toolbar, panels, stores), and architecture patterns for each surface type. Triggers when creating a new playground, choosing a rendering engine, wiring a viewport to panels, or building any creative tool with Substrate.
 user-invocable: true
 ---
 
@@ -137,6 +137,27 @@ Charts and dashboards using Recharts and D3. See [data-visualisation.md](./data-
 - CSV/JSON loading and column type inference
 - Single chart and dashboard grid modes
 - Brushing, linking, and axis assignment patterns
+
+### Pixel editor
+
+Sprite, icon and tile editors on PixelGrid. See [pixel-editor.md](./pixel-editor.md) for:
+- Images as flat colour arrays and the pure pixel helpers
+- Tools as functions of a stroke; one undo step per stroke
+- Zoom as cell size, PNG export, the dark-theme checkerboard
+
+### Shader playground
+
+Live GLSL editing with a WebGL preview. See [shader-playground.md](./shader-playground.md) for:
+- A renderer that keeps the last good shader while errors show in CodeArea
+- Mapping compiler lines past the prelude, presets that keep their edits
+- Uniforms from useControls, a frame loop that idles when paused
+
+### Audio
+
+Synths and visualisers on the Web Audio API. See [audio.md](./audio.md) for:
+- Starting audio from the first note, voices and envelopes on the audio clock
+- Computer and on-screen keyboards without stuck notes
+- Waveform for the oscilloscope and spectrum
 
 ---
 
