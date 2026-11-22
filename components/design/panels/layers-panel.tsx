@@ -41,6 +41,10 @@ export function LayersPanel() {
 	const addElement = useDocumentStore((s) => s.addElement)
 	const pushSnapshot = useDocumentStore((s) => s.pushSnapshot)
 	const deselectAll = useDocumentStore((s) => s.deselectAll)
+	const arrange = useDocumentStore((s) => s.arrange)
+
+	// A layer's menu acts on the whole selection when that layer is part of it
+	const targetIds = (id: string) => (selectedIds.has(id) ? [...selectedIds] : [id])
 
 	const reversedOrder = [...elementOrder].reverse()
 
@@ -127,6 +131,23 @@ export function LayersPanel() {
 								>
 									Duplicate
 									<ContextMenuShortcut>⌘D</ContextMenuShortcut>
+								</ContextMenuItem>
+								<ContextMenuSeparator />
+								<ContextMenuItem onSelect={() => arrange("front", targetIds(id))}>
+									Bring to front
+									<ContextMenuShortcut>⌥⌘]</ContextMenuShortcut>
+								</ContextMenuItem>
+								<ContextMenuItem onSelect={() => arrange("forward", targetIds(id))}>
+									Bring forward
+									<ContextMenuShortcut>⌘]</ContextMenuShortcut>
+								</ContextMenuItem>
+								<ContextMenuItem onSelect={() => arrange("backward", targetIds(id))}>
+									Send backward
+									<ContextMenuShortcut>⌘[</ContextMenuShortcut>
+								</ContextMenuItem>
+								<ContextMenuItem onSelect={() => arrange("back", targetIds(id))}>
+									Send to back
+									<ContextMenuShortcut>⌥⌘[</ContextMenuShortcut>
 								</ContextMenuItem>
 								<ContextMenuSeparator />
 								<ContextMenuItem

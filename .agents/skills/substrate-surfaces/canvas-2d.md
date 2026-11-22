@@ -94,6 +94,7 @@ See the `wire-interactions` skill for the full state machine. Key patterns:
 - Drag on resize handle → resize
 - Drag on the rotate handle → rotate (Shift snaps to 15°)
 - ⌘C, ⌘X, ⌘V copy, cut and paste the selection through the system clipboard (`useCanvasClipboard`, mounted by `DesignCanvas`). Pasted copies get new ids, sit on top and are selected; each paste of the same copy steps 20 down and right, and a paste straight after a cut lands in place. The store's `pasteElements(items, offset)` does the same for your own menus
+- ⌘] and ⌘[ bring the selection forward and send it backward one step; ⌥⌘] and ⌥⌘[ bring it to the front and send it to the back. Several selected elements keep their order among themselves. For menus, call the store's `arrange(command, ids?)` (`"forward" | "backward" | "front" | "back"`, the selection by default); it records one undo step and none when nothing moves
 - Moving and resizing snap to other elements' edges and centres, with red guide lines, and to the grid when it is showing. Hold Cmd or Ctrl to place freely; `toggleSnapping()` in the store turns it off. Rotated shapes snap when moved but not when resized
 - Drag with shape tool → create new element
 - Middle-click or hand tool → pan
@@ -104,7 +105,7 @@ See the `wire-interactions` skill for the full state machine. Key patterns:
 
 - **Undo and redo cover elements and their order only.** Pan, zoom and the grid are view state, so undoing an edit never moves the viewport.
 - **Call `pushSnapshot()` before every mutation that should be undoable,** including property edits. For a scrub or drag, snapshot once at the start (`onStart`), not on every change.
-- **Composite actions** record their own undo step: `duplicateElements(ids?)` clones the selection (or the given ids), and `setElementOrder(ids)` replaces the stacking order. Call `pushSnapshot()` yourself before `setElementOrder`.
+- **Composite actions** record their own undo step: `duplicateElements(ids?)` clones the selection (or the given ids), `arrange(command, ids?)` changes stacking order, and `setElementOrder(ids)` replaces the stacking order. Call `pushSnapshot()` yourself before `setElementOrder`.
 - **Zoom** with `useCanvasTransform`: `setZoom(zoom)` and `zoomIn`/`zoomOut` zoom around the middle of the canvas, and `zoomToFit()` frames every visible element. Wire `ZoomControls` to `setZoom` and `zoomToFit`; setting `camera.zoom` directly zooms around the world origin and drifts.
 
 To remember the board across reloads, restore before the first render and save on change:

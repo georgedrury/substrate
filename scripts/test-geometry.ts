@@ -11,6 +11,7 @@ import {
 	snapAngle,
 } from "../registry/substrate/lib/math"
 import { snapBounds } from "../registry/substrate/lib/snap"
+import { arrangeOrder } from "../registry/substrate/stores/document-store"
 import type { HandlePosition } from "../registry/substrate/types"
 
 const OPPOSITE: Record<HandlePosition, HandlePosition> = {
@@ -123,6 +124,19 @@ const onlyRight = snapBounds({ x: 197, y: 0, width: 103, height: 10 }, [other], 
 expect(onlyRight.dx === 0 && onlyRight.dy === 0, "a resize snaps only the dragged edge (right edge already aligned at 300)")
 const draggedRight = snapBounds({ x: 0, y: 0, width: 296, height: 10 }, [other], { threshold: 6, edges: { x: ["end"], y: [] } })
 expect(draggedRight.dx === 4, "the dragged right edge snaps to the other right edge")
+
+// Stacking order (back to front)
+const order = ["a", "b", "c", "d", "e"]
+const arranged = (ids: string[], command: Parameters<typeof arrangeOrder>[2]) => arrangeOrder(order, new Set(ids), command).join("")
+expect(arranged(["b"], "forward") === "acbde", "forward steps one place")
+expect(arranged(["b"], "backward") === "bacde", "backward steps one place")
+expect(arranged(["b", "d"], "front") === "acebd", "front keeps the selection's own order")
+expect(arranged(["b", "d"], "back") === "bdace", "back keeps the selection's own order")
+expect(arranged(["b", "c"], "forward") === "adbce", "neighbours move forward together without swapping")
+expect(arranged(["c", "d"], "backward") === "acdbe", "neighbours move backward together without swapping")
+expect(arranged(["e"], "forward") === "abcde", "the top element can't go further forward")
+expect(arranged(["a"], "backward") === "abcde", "the bottom element can't go further back")
+expect(arranged(["d", "e"], "forward") === "abcde", "a selection already on top stays put")
 
 if (failures.length > 0) {
 	console.error(`${failures.length} of ${checks} checks failed`)

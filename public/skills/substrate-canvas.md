@@ -86,7 +86,7 @@ These hooks are tightly coupled to the 2D canvas surface and its stores:
 | `useCanvasDrag` | `hooks/use-canvas-drag.ts` | Pointer-based drag tracking (start/move/end) |
 | `useCanvasInteraction` | `hooks/use-canvas-interaction.ts` | Orchestrates tool-specific behaviour (select, create, pan) |
 | `useHitTest` | `hooks/use-hit-test.ts` | Point-in-element and handle hit detection |
-| `useKeyboardShortcuts` | `hooks/use-keyboard-shortcuts.ts` | Canvas-specific keyboard bindings |
+| `useKeyboardShortcuts` | `hooks/use-keyboard-shortcuts.ts` | Canvas-specific keyboard bindings, including ⌘] / ⌘[ (with ⌥ for front and back) for stacking order via the store's `arrange` |
 
 These are typically used together inside a `DesignCanvas` or similar surface component. See **substrate-surfaces** for how they compose.
 

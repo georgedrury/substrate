@@ -18,6 +18,35 @@ export interface DocumentSnapshot {
 // when that edit was made.
 export type HistoryEntry = Pick<DocumentSnapshot, "elements" | "elementOrder">
 
+// ── Stacking order ──
+
+export type ArrangeCommand = "forward" | "backward" | "front" | "back"
+
+/**
+ * Move `ids` within a back-to-front `order`. Forward and backward move each one
+ * past the next element that isn't moving, so several selected elements keep
+ * their order among themselves; front and back move them all to the end.
+ */
+export function arrangeOrder(order: string[], ids: Set<string>, command: ArrangeCommand): string[] {
+  const moving = order.filter((id) => ids.has(id))
+  const staying = order.filter((id) => !ids.has(id))
+  if (command === "front") return [...staying, ...moving]
+  if (command === "back") return [...moving, ...staying]
+
+  const next = [...order]
+  if (command === "forward") {
+    // From the top down, so a moving element never jumps another moving one
+    for (let i = next.length - 2; i >= 0; i--) {
+      if (ids.has(next[i]) && !ids.has(next[i + 1])) [next[i], next[i + 1]] = [next[i + 1], next[i]]
+    }
+  } else {
+    for (let i = 1; i < next.length; i++) {
+      if (ids.has(next[i]) && !ids.has(next[i - 1])) [next[i - 1], next[i]] = [next[i], next[i - 1]]
+    }
+  }
+  return next
+}
+
 // ── State + Actions ──
 
 interface DocumentState extends DocumentSnapshot {
@@ -34,6 +63,11 @@ interface DocumentState extends DocumentSnapshot {
   updateElement: (id: string, changes: Partial<DesignElement>) => void
   deleteElements: (ids: string[]) => void
   reorderElement: (id: string, newIndex: number) => void
+  /**
+   * Bring forward, send backward, bring to front or send to back (the
+   * selection by default). Records its own undo step, and none if nothing moves.
+   */
+  arrange: (command: ArrangeCommand, ids?: string[]) => void
   /** Replace the whole stacking order, e.g. after a drag-to-reorder in a layer list */
   setElementOrder: (order: string[]) => void
   /** Clone elements (the selection by default), offset and selected. Records its own undo step. */
@@ -135,6 +169,18 @@ export const useDocumentStore = create<DocumentState>()((set, get) => ({
       const order = s.elementOrder.filter((eid) => eid !== id)
       order.splice(newIndex, 0, id)
       return { elementOrder: order }
+    }),
+
+  arrange: (command, ids) =>
+    set((s) => {
+      const moving = new Set(ids ?? s.selectedIds)
+      const elementOrder = arrangeOrder(s.elementOrder, moving, command)
+      if (elementOrder.every((id, i) => id === s.elementOrder[i])) return s
+      return {
+        elementOrder,
+        past: [...s.past.slice(-(MAX_HISTORY - 1)), takeSnapshot(s)],
+        future: [],
+      }
     }),
 
   setElementOrder: (order) =>

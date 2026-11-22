@@ -30,6 +30,8 @@ export default function Editor() {
 - Dirty-flag optimization — only re-renders when state changes
 - Pointer event handling for create, move, resize, pan, and marquee select
 - Keyboard shortcuts for tool switching, undo/redo, delete, and zoom
+- Copy, cut and paste through the system clipboard
+- Stacking order: ⌘] and ⌘[ bring the selection forward and send it backward, and ⌥⌘] and ⌥⌘[ bring it to the front and send it to the back. Menus can call the store's `arrange("forward" | "backward" | "front" | "back", ids?)`, which records one undo step
 - Cursor changes based on active tool
 
 ## Theme variables

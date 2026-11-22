@@ -157,6 +157,8 @@ if (meta && e.key.toLowerCase() === "k") {
 }
 ```
 
+When ⌥ is part of the shortcut, match `e.code` (`"BracketRight"`), not `e.key`: on a Mac, ⌥ changes the character, so ⌥⌘] arrives as `e.key === "‘"`. The built-in stacking shortcuts (⌘], ⌘[, ⌥⌘], ⌥⌘[) do this and call the store's `arrange`.
+
 ## Related reference skills
 
 - **substrate-interaction** — full catalogue of useUndoable, useClipboard, createKeyboardShortcuts (declarative replacement for switch statements), and formatShortcut

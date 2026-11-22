@@ -75,6 +75,15 @@ const SHORTCUT_GROUPS = [
 		],
 	},
 	{
+		heading: "Arrange",
+		shortcuts: [
+			{ label: "Bring forward", key: "⌘+]" },
+			{ label: "Send backward", key: "⌘+[" },
+			{ label: "Bring to front", key: "⌥+⌘+]" },
+			{ label: "Send to back", key: "⌥+⌘+[" },
+		],
+	},
+	{
 		heading: "View",
 		shortcuts: [
 			{ label: "Zoom in", key: "⌘+=" },
@@ -111,6 +120,8 @@ function EditorCommandPalette() {
 	const undo = useDocumentStore((s) => s.undo)
 	const redo = useDocumentStore((s) => s.redo)
 	const deselectAll = useDocumentStore((s) => s.deselectAll)
+	const arrange = useDocumentStore((s) => s.arrange)
+	const hasSelection = useDocumentStore((s) => s.selectedIds.size > 0)
 
 	return (
 		<CommandPalette>
@@ -158,6 +169,22 @@ function EditorCommandPalette() {
 						Deselect all <CommandShortcut>Esc</CommandShortcut>
 					</CommandItem>
 				</CommandGroup>
+				{hasSelection && (
+					<CommandGroup heading="Arrange">
+						<CommandItem onSelect={() => arrange("forward")}>
+							Bring forward <CommandShortcut>⌘]</CommandShortcut>
+						</CommandItem>
+						<CommandItem onSelect={() => arrange("backward")}>
+							Send backward <CommandShortcut>⌘[</CommandShortcut>
+						</CommandItem>
+						<CommandItem onSelect={() => arrange("front")}>
+							Bring to front <CommandShortcut>⌥⌘]</CommandShortcut>
+						</CommandItem>
+						<CommandItem onSelect={() => arrange("back")}>
+							Send to back <CommandShortcut>⌥⌘[</CommandShortcut>
+						</CommandItem>
+					</CommandGroup>
+				)}
 				<CommandGroup heading="View">
 					<CommandItem onSelect={() => toggleGrid()}>
 						<RiGridLine className="size-4" /> Toggle grid

@@ -9,6 +9,7 @@ export function useKeyboardShortcuts() {
   const elementOrder = useDocumentStore((s) => s.elementOrder)
   const selectedIds = useDocumentStore((s) => s.selectedIds)
   const duplicateElements = useDocumentStore((s) => s.duplicateElements)
+  const arrange = useDocumentStore((s) => s.arrange)
   const deleteElements = useDocumentStore((s) => s.deleteElements)
   const select = useDocumentStore((s) => s.select)
   const deselectAll = useDocumentStore((s) => s.deselectAll)
@@ -49,6 +50,16 @@ export function useKeyboardShortcuts() {
           case "t": setTool("text"); return
           case "f": setTool("frame"); return
         }
+      }
+
+      // ⌘] and ⌘[ step the selection forward and backward; with ⌥, to the front
+      // and back. Matched on e.code because ⌥ changes the character on a Mac.
+      if (meta && (e.code === "BracketRight" || e.code === "BracketLeft")) {
+        if (selectedIds.size === 0) return
+        e.preventDefault()
+        const up = e.code === "BracketRight"
+        arrange(e.altKey ? (up ? "front" : "back") : up ? "forward" : "backward")
+        return
       }
 
       if (e.key === "Delete" || e.key === "Backspace") {
@@ -103,7 +114,7 @@ export function useKeyboardShortcuts() {
       }
     },
     [
-      elementOrder, selectedIds, duplicateElements, deleteElements,
+      elementOrder, selectedIds, duplicateElements, deleteElements, arrange,
       select, deselectAll, pushSnapshot, undo, redo,
       setTool, setTemporaryTool, zoomIn, zoomOut, resetZoom,
     ]
