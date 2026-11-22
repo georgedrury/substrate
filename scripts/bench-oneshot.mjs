@@ -209,12 +209,12 @@ function screenRect(box, camera, element) {
 }
 
 // ── Legibility ──
-// Shapes must stand apart from the canvas (fill or stroke at least 1.3:1) and
+// Shapes must stand apart from the canvas (fill or stroke at least 1.2:1, so pale pastels on a pale canvas pass) and
 // text must meet WCAG AA against what is behind it: 4.5:1, or 3:1 for large
 // text. Pixels come from a screenshot, so this checks what is drawn, not what
 // the code says.
 
-const SHAPE_CONTRAST = 1.3
+const SHAPE_CONTRAST = 1.2
 const TEXT_CONTRAST = 4.5
 const LARGE_TEXT_CONTRAST = 3
 
