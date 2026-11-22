@@ -246,6 +246,17 @@ async function legibilityProblems(page, doc) {
 		if (element.type === "line" || element.rotation) continue
 		const rect = clipRect(screenRect(box, doc.camera, element), box)
 		if (!rect) continue
+		const label = `${element.name ?? element.type}`
+
+		if (element.type === "text") {
+			if (!element.textStyle?.content?.trim()) continue
+			const required = requiredTextContrast(element, doc.camera.zoom)
+			for (const { contrast: best, behind } of await textContrasts(page, element.id, rect)) {
+				if (best < required) problems.push(`text "${label}" ${best.toFixed(2)}:1 on ${behind}, needs ${required}:1`)
+			}
+			continue
+		}
+
 		// Skip points covered by anything drawn above this element
 		const above = visible.slice(index + 1).map((el) => screenRect(box, doc.camera, el))
 		const points = gridPoints(rect, 4).filter((p) => !above.some((r) => inside(p, r, 2)))
@@ -255,20 +266,59 @@ async function legibilityProblems(page, doc) {
 		)
 		const colours = points.filter((_, i) => uncovered[i]).map((p) => pixel(p.x, p.y))
 		if (colours.length < 8) continue
-		const label = `${element.name ?? element.type}`
-
-		if (element.type === "text") {
-			if (!element.textStyle?.content?.trim()) continue
-			const behind = modeColour(colours)
-			const best = Math.max(...colours.map((c) => contrast(c, behind)))
-			const required = requiredTextContrast(element, doc.camera.zoom)
-			if (best < required) problems.push(`text "${label}" ${best.toFixed(2)}:1, needs ${required}:1`)
-		} else {
-			const best = Math.max(...colours.map((c) => contrast(c, background)))
-			if (best < SHAPE_CONTRAST) problems.push(`${element.type} "${label}" ${best.toFixed(2)}:1`)
-		}
+		const best = Math.max(...colours.map((c) => contrast(c, background)))
+		if (best < SHAPE_CONTRAST) problems.push(`${element.type} "${label}" ${best.toFixed(2)}:1`)
 	}
 	return problems
+}
+
+// Text is judged against whatever is actually behind each letter, which may be
+// a shape rather than the canvas. Screenshot the text's box, hide the text
+// through the store for a second shot, and restore it: pixels that changed
+// are the letters, and the second shot is their background. Letters are
+// grouped by background, and each group reports its strongest letter pixel,
+// the solid core of a glyph rather than its antialiased edge.
+const MIN_LETTER_PIXELS = 12
+
+async function textContrasts(page, id, rect) {
+	const clip = { x: Math.floor(rect.x), y: Math.floor(rect.y), width: Math.ceil(rect.width), height: Math.ceil(rect.height) }
+	const withText = PNG.sync.read(await page.screenshot({ clip }))
+	const original = await page.evaluate((elementId) => {
+		const store = window.__benchDocument
+		const element = store.getState().elements[elementId]
+		store.setState((s) => ({ elements: { ...s.elements, [elementId]: { ...element, visible: false } } }))
+		return element
+	}, id)
+	await wait(150)
+	const without = PNG.sync.read(await page.screenshot({ clip }))
+	await page.evaluate(
+		({ elementId, element }) => {
+			const store = window.__benchDocument
+			store.setState((s) => ({ elements: { ...s.elements, [elementId]: element } }))
+		},
+		{ elementId: id, element: original },
+	)
+	await wait(150)
+
+	const groups = new Map()
+	for (let i = 0; i < withText.data.length; i += 4) {
+		const ink = [withText.data[i], withText.data[i + 1], withText.data[i + 2]]
+		const behind = [without.data[i], without.data[i + 1], without.data[i + 2]]
+		if (ink.every((v, c) => Math.abs(v - behind[c]) < 8)) continue
+		// Backgrounds within a few levels of each other are the same surface
+		const key = behind.map((v) => Math.round(v / 16)).join(",")
+		const group = groups.get(key) ?? { count: 0, contrast: 0, behind }
+		group.count++
+		group.contrast = Math.max(group.contrast, contrast(ink, behind))
+		groups.set(key, group)
+	}
+	return [...groups.values()]
+		.filter((group) => group.count >= MIN_LETTER_PIXELS)
+		.map((group) => ({ contrast: group.contrast, behind: hex(group.behind) }))
+}
+
+function hex(colour) {
+	return `#${colour.map((v) => v.toString(16).padStart(2, "0")).join("")}`
 }
 
 function gridPoints(rect, step) {
