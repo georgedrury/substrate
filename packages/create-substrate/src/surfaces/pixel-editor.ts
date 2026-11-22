@@ -34,7 +34,7 @@ import {
 import { Panel } from "@/components/substrate/panel"
 import { Pane, PaneContent, PaneHeader, PaneLabel } from "@/components/substrate/pane"
 import { SwatchPalette } from "@/components/substrate/swatch-palette"
-import { ColourPicker, ColourSwatch } from "@/components/substrate/colour-picker"
+import { ColourPicker } from "@/components/substrate/colour-picker"
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/substrate/select"
 import {
   StatusBar,
@@ -389,9 +389,7 @@ export default function App() {
             </PaneHeader>
             <PaneContent className="space-y-3">
               <div className="flex items-center gap-2">
-                <ColourPicker value={colour} onChange={setColour}>
-                  <ColourSwatch colour={colour} className="cursor-pointer" />
-                </ColourPicker>
+                <ColourPicker value={colour} onChange={setColour} triggerLabel={"Colour, " + colour} />
                 <span className="font-mono text-[11px] text-muted-foreground uppercase">{colour}</span>
               </div>
               <SwatchPalette colours={PALETTE} value={colour} onSelect={setColour} columns={8} />

@@ -259,7 +259,8 @@ export default function App() {
                 <div
                   key={offset}
                   data-note={note}
-                  aria-label={noteName(note)}
+                  role="img"
+                  aria-label={noteName(note) + (KEY_LABELS[offset] ? ", key " + KEY_LABELS[offset] : "")}
                   data-held={held.has(note) || undefined}
                   className="relative flex w-10 items-end justify-center rounded-b-md border border-neutral-300 bg-white dark:border-neutral-500 pb-2 text-[10px] font-medium text-neutral-400 transition-[background-color] duration-75 not-first:-ml-px data-held:bg-neutral-200 dark:bg-neutral-200 dark:data-held:bg-neutral-400"
                 >
@@ -277,7 +278,8 @@ export default function App() {
                   <div
                     key={offset}
                     data-note={note}
-                    aria-label={noteName(note)}
+                    role="img"
+                    aria-label={noteName(note) + (KEY_LABELS[offset] ? ", key " + KEY_LABELS[offset] : "")}
                     data-held={held.has(note) || undefined}
                     className="absolute top-0 z-10 flex h-[60%] w-6 items-end justify-center rounded-b-md bg-neutral-900 pb-1.5 text-[10px] font-medium text-neutral-400 transition-[background-color] duration-75 data-held:bg-neutral-600"
                     style={{ left: whitesBefore * 39 - 12 }}

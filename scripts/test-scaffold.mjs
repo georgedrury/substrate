@@ -94,8 +94,15 @@ const BASELINES = join(root, "tests/visual")
 const COLOUR_THRESHOLD = 0.01
 const MAX_CHANGED_RATIO = 0.0002
 
-async function visualProblems(page, key) {
-	const shot = await page.screenshot({ animations: "disabled", caret: "hide" })
+// Parts of a starter that change with time, painted over before comparing:
+// the shader's canvas animates and its status bar shows fps and elapsed time
+const VISUAL_MASKS = {
+	shader: ["canvas", '[data-slot="status-bar"]'],
+}
+
+async function visualProblems(page, key, surface) {
+	const mask = (VISUAL_MASKS[surface] ?? []).map((selector) => page.locator(selector))
+	const shot = await page.screenshot({ animations: "disabled", caret: "hide", mask })
 	const baselinePath = join(BASELINES, `${key}.png`)
 	if (updateVisual) {
 		mkdirSync(BASELINES, { recursive: true })
@@ -164,7 +171,7 @@ async function smoke(cwd, name) {
 			if (dark !== (scheme === "dark")) problems.push(`${scheme}: page did not follow the system theme`)
 			problems.push(...(await accessibilityProblems(page, scheme)))
 			if (shots) await page.screenshot({ path: join(shots, `${name}-${scheme}.png`) })
-			problems.push(...(await visualProblems(page, `${name}-${scheme}`)))
+			problems.push(...(await visualProblems(page, `${name}-${scheme}`, name)))
 			for (const state of STATES[name] ?? []) {
 				try {
 					await state.act(page)
@@ -174,7 +181,7 @@ async function smoke(cwd, name) {
 				}
 				await page.waitForTimeout(400)
 				problems.push(...(await accessibilityProblems(page, `${scheme} ${state.name}`)))
-				problems.push(...(await visualProblems(page, `${name}-${state.name}-${scheme}`)))
+				problems.push(...(await visualProblems(page, `${name}-${state.name}-${scheme}`, name)))
 			}
 			await context.close()
 		}
