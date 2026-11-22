@@ -41,7 +41,8 @@ npx shadcn@latest add https://substrate.georgedrury.co.uk/r/colour-picker
 | `value`    | `string`                   | —       | Current colour, in any CSS format (hex, `oklch()`, `rgb()`, named) |
 | `onChange` | `(colour: string) => void` | —       | Called with the new colour as hex |
 | `onStart`  | `() => void`               | —       | Called when a drag or edit begins. Useful for undo snapshots. |
-| `children` | `React.ReactNode`          | Swatch  | Custom trigger element     |
+| `triggerLabel` | `string`               | `"Colour"` | Accessible name for the swatch button and the popover, such as `"Fill, #6366f1"` |
+| `children` | `React.ReactElement`       | Swatch  | Custom trigger: one focusable element, such as a `Button`. It becomes the trigger itself, so it must be something you can tab to |
 
 ### ColourPickerContent
 

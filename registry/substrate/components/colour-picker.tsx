@@ -134,8 +134,15 @@ type ColourPickerProps = {
 	onChange: (colour: string) => void
 	/** Called once when a drag or edit begins. Useful for undo snapshots. */
 	onStart?: () => void
-	children?: React.ReactNode
-	/** Accessible name for the swatch button. Defaults to "Colour" and the value. */
+	/**
+	 * A custom trigger: one focusable element, such as a Button, which becomes
+	 * the trigger itself. Leave it out for the default swatch button.
+	 */
+	children?: React.ReactElement
+	/**
+	 * Accessible name for the default swatch button ("Colour" and the value if
+	 * left out) and for the popover ("Colour"). A custom trigger names itself.
+	 */
 	triggerLabel?: string
 } & Omit<React.ComponentProps<"div">, "onChange">
 
@@ -150,10 +157,10 @@ function ColourPicker({
 }: ColourPickerProps) {
 	return (
 		<PopoverPrimitive.Root>
+			{/* A custom trigger is used as it is, not wrapped: a wrapping div
+			    would take the trigger role but can't be focused */}
 			<PopoverPrimitive.Trigger asChild>
-				{children ? (
-					<div>{children}</div>
-				) : (
+				{children ?? (
 					<button
 						type="button"
 						aria-label={triggerLabel ?? `Colour ${value}`}
