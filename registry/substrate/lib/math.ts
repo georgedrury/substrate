@@ -100,6 +100,14 @@ export function snapAngle(deg: number, step = 15): number {
   return Math.round(deg / step) * step
 }
 
+/** An angle for display, as whole degrees from -179° to 180° */
+export function formatAngle(deg: number): string {
+  const whole = Math.round(normalizeAngle(deg))
+  // normalizeAngle wraps 180 to -180, and rounding can leave -0
+  const shown = whole === -180 ? 180 : whole === 0 ? 0 : whole
+  return `${shown}°`
+}
+
 /** The four corners of a bounds rotated about its centre, clockwise from top left */
 export function rotatedCorners(bounds: Bounds, rotation: number): Point[] {
   const center = boundsCenter(bounds)

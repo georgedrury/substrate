@@ -4,6 +4,7 @@
 import {
 	HANDLES,
 	angleBetween,
+	formatAngle,
 	handlePosition,
 	normalizeAngle,
 	resizeBounds,
@@ -140,6 +141,14 @@ expect(arranged(["c", "d"], "backward") === "acdbe", "neighbours move backward t
 expect(arranged(["e"], "forward") === "abcde", "the top element can't go further forward")
 expect(arranged(["a"], "backward") === "abcde", "the bottom element can't go further back")
 expect(arranged(["d", "e"], "forward") === "abcde", "a selection already on top stays put")
+
+// Angle readout
+expect(formatAngle(0) === "0°", "zero reads 0°")
+expect(formatAngle(-0.3) === "0°", "a tiny negative angle doesn't read -0°")
+expect(formatAngle(44.6) === "45°", "angles round to whole degrees")
+expect(formatAngle(-90) === "-90°", "anticlockwise angles are negative")
+expect(formatAngle(180) === "180°" && formatAngle(-180) === "180°", "a half turn reads 180°")
+expect(formatAngle(370) === "10°", "angles wrap past a full turn")
 
 // Export
 const sameBounds = (a: ReturnType<typeof exportBounds>, b: { x: number; y: number; width: number; height: number }) =>

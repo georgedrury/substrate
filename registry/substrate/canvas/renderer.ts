@@ -353,6 +353,40 @@ export function renderSnapLines(ctx: CanvasRenderingContext2D, lines: SnapLine[]
 	ctx.restore()
 }
 
+// ── Readout (drawn in screen space) ──
+
+/**
+ * A small label beside the pointer, such as the angle while rotating. Kept
+ * inside the canvas, flipping to the other side of the pointer near an edge.
+ */
+export function renderReadout(
+	ctx: CanvasRenderingContext2D,
+	text: string,
+	at: Point,
+	canvasWidth: number,
+	canvasHeight: number,
+) {
+	const offset = 16
+	const padX = 6
+	const height = 20
+	ctx.save()
+	ctx.font = "500 11px system-ui, sans-serif"
+	const width = Math.ceil(ctx.measureText(text).width) + padX * 2
+	let x = at.x + offset
+	let y = at.y + offset
+	if (x + width > canvasWidth) x = at.x - offset - width
+	if (y + height > canvasHeight) y = at.y - offset - height
+	ctx.fillStyle = "oklch(0.25 0 0 / 0.9)"
+	ctx.beginPath()
+	ctx.roundRect(x, y, width, height, 4)
+	ctx.fill()
+	ctx.fillStyle = "white"
+	ctx.textAlign = "left"
+	ctx.textBaseline = "middle"
+	ctx.fillText(text, x + padX, y + height / 2)
+	ctx.restore()
+}
+
 // ── Creation Preview ──
 
 export function renderCreationPreview(

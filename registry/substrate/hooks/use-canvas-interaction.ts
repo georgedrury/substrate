@@ -26,6 +26,7 @@ import {
   normalizeAngle,
   snapAngle,
   boundsCenter,
+  formatAngle,
 } from "@/lib/substrate/math"
 import type { Point, Handle, DesignElement, Bounds, HandlePosition } from "@/lib/substrate/types"
 
@@ -313,9 +314,9 @@ export function useCanvasInteraction(
           if (!drag.rotate) break
           const { id, center, startAngle, startRotation } = drag.rotate
           const turned = startRotation + angleBetween(center, worldPoint) - startAngle
-          updateElement(id, {
-            rotation: normalizeAngle(e.shiftKey ? snapAngle(turned, ROTATE_SNAP) : turned),
-          })
+          const rotation = normalizeAngle(e.shiftKey ? snapAngle(turned, ROTATE_SNAP) : turned)
+          updateElement(id, { rotation })
+          dragStateRef.current.readout = { text: formatAngle(rotation), at: screenPoint }
           break
         }
 
@@ -351,6 +352,7 @@ export function useCanvasInteraction(
       dragStateRef.current.dragCurrent = null
       dragStateRef.current.dragType = null
       dragStateRef.current.snapLines = []
+      dragStateRef.current.readout = null
 
       if (!drag) return
 

@@ -162,6 +162,7 @@ Core geometry functions.
 | `clamp(value, min, max)` | Numeric clamp |
 | `distance(a, b)` | Euclidean distance |
 | `angleBetween(from, to)` / `normalizeAngle(deg)` / `snapAngle(deg, step)` | Angle of a line, wrapped to [-180, 180), snapped to a step. Degrees, positive clockwise on screen |
+| `formatAngle(deg)` | An angle for display: whole degrees from -179° to 180°, never -0° |
 | `rotatedCorners(bounds, rotation)` / `rotatedBounds(bounds, rotation)` | The corners of a rotated box, and the axis-aligned box that contains it (for marquee, fit and alignment) |
 | `handlePosition(handle, bounds, rotation)` | Where a resize handle, or `"rotate"`, sits on a rotated box |
 | `resizeBounds(start, handle, delta, rotation)` | Resize by dragging a handle. The opposite handle stays fixed, also when rotated |

@@ -68,7 +68,7 @@ Keyboard events (DOM)
    - "create": preview element (stored on drag ref, rendered by renderer)
    - "move": update element positions (delta from start), snapping the selection's box to other elements or the grid unless Cmd or Ctrl is held; put the guide lines on the renderer's drag state (`snapLines`)
    - "resize": update element bounds with `resizeBounds`, which respects the handle and the element's rotation; on upright shapes the dragged edges snap like a move
-   - "rotate": set `rotation` from the pointer's angle around the element centre
+   - "rotate": set `rotation` from the pointer's angle around the element centre, and put the angle on the drag state's `readout` (`{ text, at }` in screen space) so the renderer draws it beside the pointer
    - "marquee": update selection rectangle
 5. Call markDirty() to trigger repaint
 ```
@@ -82,7 +82,10 @@ Keyboard events (DOM)
    - "move"/"resize"/"rotate": nothing to push; the snapshot was taken when the drag first moved, so a click without a drag leaves no undo step
    - "marquee": select all elements within the marquee bounds
    - "pan": nothing to commit
+3. Clear the drag state's `snapLines` and `readout`
 ```
+
+Any drag can show a readout the same way, for example the size while resizing: set `dragStateRef.current.readout` in pointer move and clear it on pointer up. `formatAngle(deg)` in `lib/math.ts` formats an angle as whole degrees, -179° to 180°.
 
 ## Coordinate system
 

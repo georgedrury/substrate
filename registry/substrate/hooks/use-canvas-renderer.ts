@@ -12,6 +12,7 @@ import {
 	renderCreationPreview,
 	renderMarquee,
 	renderSnapLines,
+	renderReadout,
 } from "@/components/substrate/renderer"
 import { worldToScreen } from "@/lib/substrate/math"
 import type { SnapLine } from "@/lib/substrate/snap"
@@ -25,6 +26,8 @@ export interface DragState {
 	dragType: "create" | "marquee" | null
 	/** Guides for the current move or resize, in world space */
 	snapLines: SnapLine[]
+	/** A label that follows the pointer during a drag, such as the angle while rotating. Screen space */
+	readout: { text: string; at: Point } | null
 }
 
 export function useCanvasRenderer(
@@ -44,6 +47,7 @@ export function useCanvasRenderer(
 		dragCurrent: null,
 		dragType: null,
 		snapLines: [],
+		readout: null,
 	})
 
 	const markDirty = useCallback(() => {
@@ -187,6 +191,8 @@ export function useCanvasRenderer(
 				}
 				renderMarquee(ctx, marqueeBounds)
 			}
+
+			if (drag.readout) renderReadout(ctx, drag.readout.text, drag.readout.at, width, height)
 
 			ctx.restore() // dpr scale
 		}
