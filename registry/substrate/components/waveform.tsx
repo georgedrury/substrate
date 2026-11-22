@@ -15,7 +15,7 @@ type WaveformProps = {
 	analyser?: AnalyserNode | null
 	/** Draw a fixed set of samples from -1 to 1 instead, e.g. a decoded clip */
 	data?: ArrayLike<number> | null
-	/** "wave" is an oscilloscope; "spectrum" shows frequency bars (live only) */
+	/** "wave" is an oscilloscope; "spectrum" shows frequency bars, flat until an analyser is given */
 	mode?: WaveformMode
 	/** Position of a playhead over `data`, from 0 to 1 */
 	playhead?: number
@@ -121,8 +121,7 @@ function Waveform({
 			ctx.clearRect(0, 0, width, height)
 
 			// The centre line is the wave's zero; spectrum bars grow from the bottom instead
-			const spectrum = Boolean(analyser) && mode === "spectrum"
-			if (!spectrum) {
+			if (mode !== "spectrum") {
 				ctx.strokeStyle = axis
 				ctx.lineWidth = 1
 				ctx.beginPath()
@@ -131,16 +130,20 @@ function Waveform({
 				ctx.stroke()
 			}
 
-			if (analyser && mode === "spectrum" && freqData) {
-				analyser.getByteFrequencyData(freqData)
-				const values = spectrumBars(freqData, bars)
+			if (mode === "spectrum") {
+				// Without an analyser there is nothing to measure, so show silence
+				let values: number[] = []
+				if (analyser && freqData) {
+					analyser.getByteFrequencyData(freqData)
+					values = spectrumBars(freqData, bars)
+				}
 				const gap = 2
 				const barWidth = Math.max(1, (width - gap * (bars - 1)) / bars)
-				ctx.fillStyle = line
-				values.forEach((value, index) => {
-					const barHeight = Math.max(1, value * (height - 4))
+				ctx.fillStyle = analyser ? line : axis
+				for (let index = 0; index < bars; index++) {
+					const barHeight = Math.max(1, (values[index] ?? 0) * (height - 4))
 					ctx.fillRect(index * (barWidth + gap), height - barHeight, barWidth, barHeight)
-				})
+				}
 			} else if (analyser && timeData) {
 				analyser.getFloatTimeDomainData(timeData)
 				drawWave(timeData, line)

@@ -56,7 +56,7 @@ const samples = audioBuffer.getChannelData(0)
 | --- | --- | --- | --- |
 | `analyser` | `AnalyserNode \| null` | — | Draw live from this analyser |
 | `data` | `ArrayLike<number> \| null` | — | Fixed samples from -1 to 1, when there is no analyser |
-| `mode` | `"wave" \| "spectrum"` | `"wave"` | Oscilloscope, or frequency bars (live only) |
+| `mode` | `"wave" \| "spectrum"` | `"wave"` | Oscilloscope, or frequency bars from a live analyser (flat until there is one) |
 | `playhead` | `number` | — | Position from 0 to 1 over `data` |
 | `bars` | `number` | `48` | Bars in spectrum mode |
 
