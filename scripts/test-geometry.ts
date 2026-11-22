@@ -18,7 +18,7 @@ import {
 	snapAngle,
 } from "../registry/substrate/lib/math"
 import { snapBounds } from "../registry/substrate/lib/snap"
-import { arrangeOrder } from "../registry/substrate/stores/document-store"
+import { arrangeOrder, arrangeWithGroups } from "../registry/substrate/stores/document-store"
 import { elementToSvg, elementsToSvg, exportBounds } from "../registry/substrate/canvas/export"
 import { oklchToHex } from "../registry/substrate/lib/color"
 import { createLine, createRectangle, createText } from "../registry/substrate/lib/element-factory"
@@ -292,6 +292,20 @@ for (let i = 0; i < 500; i++) {
 }
 const upright = { x: 5, y: 6, width: 70, height: 8 }
 expect(placeInRotatedFrame({ x: 5, y: 6, width: 10, height: 8 }, 0, upright) === upright, "with no rotation the new box is used as it is")
+
+// Arranging keeps groups together (order a b c d e, G2 = [G1, c], G1 = [a, b])
+const groupedOrder = ["a", "b", "c", "d", "e"]
+const arrangeGrouped = (ids: string[], command: Parameters<typeof arrangeOrder>[2]) =>
+	arrangeWithGroups(groupedOrder, nested, new Set(ids), command).join("")
+expect(arrangeGrouped(["d"], "backward") === "dabce", "a loose element steps past a whole group, not into it")
+expect(arrangeGrouped(["a", "b", "c"], "front") === "deabc", "a selected group moves as a block")
+expect(arrangeGrouped(["a", "b", "c"], "forward") === "dabce", "a group steps forward past one sibling")
+expect(arrangeGrouped(["a", "b"], "forward") === "cabde", "inside a group, a subgroup moves among its siblings only")
+expect(arrangeGrouped(["c"], "back") === "cabde", "inside a group, send to back stops at the group's bottom")
+expect(arrangeGrouped(["c"], "front") === "abcde", "inside a group, the top member is already at the front")
+expect(arrangeWithGroups(groupedOrder, {}, new Set(["b"]), "forward").join("") === "acbde", "without groups it is arrangeOrder")
+const scattered = arrangeWithGroups(["a", "x", "b"], { G: { id: "G", name: "G", children: ["a", "b"] } }, new Set(["x"]), "front").join("")
+expect(scattered === "abx", "a group whose elements were apart is gathered as a block")
 
 // Angle readout
 expect(formatAngle(0) === "0°", "zero reads 0°")

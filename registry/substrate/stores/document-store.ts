@@ -6,6 +6,7 @@ import {
   gatherOrder,
   groupUnits,
   leavesOf,
+  parentMap,
   pruneGroups,
   selectionUnits,
   ungroup,
@@ -61,6 +62,49 @@ export function arrangeOrder(order: string[], ids: Set<string>, command: Arrange
     }
   }
   return next
+}
+
+/**
+ * `arrangeOrder` for a board with groups. The selection's groups and elements
+ * move among their siblings (the other members of the group they are in, or
+ * the other top-level groups and elements), and every sibling moves as one
+ * block, so a group's elements stay together and nothing slips into the middle
+ * of a group.
+ */
+export function arrangeWithGroups(
+  order: string[],
+  groups: Groups,
+  ids: Set<string>,
+  command: ArrangeCommand,
+): string[] {
+  if (Object.keys(groups).length === 0) return arrangeOrder(order, ids, command)
+  const units = selectionUnits(ids, groups)
+  if (units.length === 0) return order
+  const parents = parentMap(groups)
+  const parent = parents.get(units[0])
+  const siblings = parent
+    ? groups[parent].children
+    : [...order, ...Object.keys(groups)].filter((id) => !parents.has(id))
+
+  const index = new Map(order.map((id, i) => [id, i]))
+  const blocks = new Map<string, string[]>()
+  for (const sibling of siblings) {
+    const block = leavesOf(sibling, groups)
+      .filter((id) => index.has(id))
+      .sort((a, b) => index.get(a)! - index.get(b)!)
+    if (block.length > 0) blocks.set(sibling, block)
+  }
+  const backToFront = [...blocks.keys()].sort((a, b) => index.get(blocks.get(a)![0])! - index.get(blocks.get(b)![0])!)
+  const arranged = arrangeOrder(backToFront, new Set(units), command)
+
+  // Refill the places the siblings' elements held, block by block in the new order
+  const places = [...blocks.values()].flat().map((id) => index.get(id)!).sort((a, b) => a - b)
+  const refill = arranged.flatMap((sibling) => blocks.get(sibling)!)
+  const result = [...order]
+  places.forEach((place, k) => {
+    result[place] = refill[k]
+  })
+  return result
 }
 
 // ── State + Actions ──
@@ -224,7 +268,7 @@ export const useDocumentStore = create<DocumentState>()((set, get) => ({
   arrange: (command, ids) =>
     set((s) => {
       const moving = new Set(ids ?? s.selectedIds)
-      const elementOrder = arrangeOrder(s.elementOrder, moving, command)
+      const elementOrder = arrangeWithGroups(s.elementOrder, s.groups, moving, command)
       if (elementOrder.every((id, i) => id === s.elementOrder[i])) return s
       return {
         elementOrder,

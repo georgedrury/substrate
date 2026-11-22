@@ -169,7 +169,7 @@ Groups are stored apart from elements, in the store's `groups` (`Record<string, 
 - `lib/groups.ts` has the pure logic: `selectionTarget(hitId, selectedIds, groups, { deep? })` is what a click selects, `leavesOf(id, groups)` the elements inside a group, `selectionUnits(selectedIds, groups)` what a selection is made of (for outlines and layer highlighting), and `parentMap`, `ancestry`, `groupsWithin`
 - Deleting elements tidies groups: a group left with fewer than two children dissolves
 - To show groups in a layer list, walk `groups` from the top-level ids (those with no parent in `parentMap(groups)`), placing each group at its topmost element's position. The docs demo's `layers-panel.tsx` does this with `LayerItem`'s `depth`
-- Grouping gathers the members next to each other in `elementOrder`; arrange commands move a selected group's elements together
+- Grouping gathers the members next to each other in `elementOrder`. `arrange` keeps them together (it uses `arrangeWithGroups`): a selected group moves as one block, a loose element steps past a whole group rather than into it, and inside a group the selection moves only among that group's members
 
 ## Export
 
