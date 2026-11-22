@@ -54,13 +54,8 @@ export function PropertiesPanel() {
 				<Badge variant="muted">{group ? "group" : element.type}</Badge>
 			</div>
 
-			{/* The transform fields edit one element, so they'd misdescribe a group */}
-			{!group && (
-				<>
-					<TransformPane />
-					<Separator />
-				</>
-			)}
+			<TransformPane />
+			<Separator />
 			<FillPane />
 			<Separator />
 			<StrokePane />
