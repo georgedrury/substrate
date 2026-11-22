@@ -130,9 +130,16 @@ export function LayersPanel() {
 		pushSnapshot()
 		deleteElements(removed.map((el) => el.id))
 		deselectAll()
+		const afterDelete = useDocumentStore.getState().elements
 		toast.undo(removed.length > 1 ? "Layers deleted" : "Layer deleted", () => {
-			pushSnapshot()
-			for (const el of removed) addElement(el)
+			const state = useDocumentStore.getState()
+			// Nothing changed since: a real undo brings back the layers' groups and places too
+			if (state.elements === afterDelete) {
+				state.undo()
+			} else {
+				pushSnapshot()
+				for (const el of removed) addElement(el)
+			}
 			select(removed.map((el) => el.id))
 		})
 	}
