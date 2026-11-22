@@ -61,6 +61,15 @@ Each starter also gets axe accessibility checks (serious and critical findings f
 
 `npm run test:unit` covers the bugs we actually hit (undo view state, drag reorder); `npm run test:geometry` covers resize and rotation maths.
 
+### One-shot benchmark
+
+```bash
+npm run bench:oneshot                      # Sonnet, stops at $4
+npm run bench:oneshot -- --budget 2 --model sonnet
+npm run bench:oneshot -- --score <project> # re-score an existing project, free
+```
+
+Run before a release, not as part of `release:check`. It scaffolds a canvas-2d project from the local build, gives a headless `claude` the prompt in `scripts/bench/oneshot-prompt.md` with only the project's own settings, skills and MCP server, then scores the result in a browser: build passes, no console errors in light and dark, shapes and text readable on both canvases, undo and redo across create, move, property edit, duplicate and delete, shortcuts that fire once, drag-to-reorder in the layers list, and the board surviving a reload. The scorecard, screenshots and the agent's report go to `bench-results/<timestamp>/`.
 
 Scaffolded projects download components from the deployed site, so release in this order:
 

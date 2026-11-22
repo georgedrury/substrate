@@ -55,3 +55,6 @@ packages/create-substrate/node_modules
 # release check stamp
 .release-check
 /packages/cli/docs/
+
+# one-shot benchmark output
+/bench-results/

@@ -14,6 +14,7 @@
     "test:unit": "vitest run",
     "test:geometry": "cd packages/cli && npx tsx ../../scripts/test-geometry.ts",
     "test:scaffold": "node scripts/test-scaffold.mjs",
+    "bench:oneshot": "node scripts/bench-oneshot.mjs",
     "test:visual:update": "node scripts/test-scaffold.mjs --update-visual canvas-2d 3d-scene animation node-editor data-vis image-gen blank",
     "release:check": "npm run test:unit && npm run test:geometry && npm run registry:build && npm --prefix packages/cli run prepack && npm --prefix packages/create-substrate run build && node scripts/build-plugin.mjs && node scripts/test-scaffold.mjs && node scripts/release-stamp.mjs record"
   },
