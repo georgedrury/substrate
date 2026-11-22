@@ -159,6 +159,8 @@ if (meta && e.key.toLowerCase() === "k") {
 
 When ⌥ is part of the shortcut, match `e.code` (`"BracketRight"`), not `e.key`: on a Mac, ⌥ changes the character, so ⌥⌘] arrives as `e.key === "‘"`. The built-in stacking shortcuts (⌘], ⌘[, ⌥⌘], ⌥⌘[) do this and call the store's `arrange`.
 
+Shortcuts for app-level actions that aren't canvas editing, like export (⇧⌘E with `useCanvasExport`), belong in your editor with `createKeyboardShortcuts`, not in `useKeyboardShortcuts`. Check the key isn't already taken by the canvas first, or both handlers run.
+
 ## Related reference skills
 
 - **substrate-interaction** — full catalogue of useUndoable, useClipboard, createKeyboardShortcuts (declarative replacement for switch statements), and formatShortcut

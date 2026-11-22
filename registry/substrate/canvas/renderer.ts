@@ -67,9 +67,7 @@ function applyElementTransform(
 function applyFill(ctx: CanvasRenderingContext2D, el: DesignElement) {
 	if (el.fill) {
 		ctx.fillStyle = el.fill.color
-		if (el.fill.opacity < 1) {
-			ctx.globalAlpha = (el.opacity ?? 1) * el.fill.opacity
-		}
+		ctx.globalAlpha = el.opacity * el.fill.opacity
 	}
 }
 
@@ -77,9 +75,7 @@ function applyStroke(ctx: CanvasRenderingContext2D, el: DesignElement) {
 	if (el.stroke) {
 		ctx.strokeStyle = el.stroke.color
 		ctx.lineWidth = el.stroke.width
-		if (el.stroke.opacity < 1) {
-			ctx.globalAlpha = (el.opacity ?? 1) * el.stroke.opacity
-		}
+		ctx.globalAlpha = el.opacity * el.stroke.opacity
 	}
 }
 
@@ -162,15 +158,16 @@ function renderLine(ctx: CanvasRenderingContext2D, el: LineElement) {
 	ctx.stroke()
 }
 
-function renderFrame(ctx: CanvasRenderingContext2D, el: FrameElement) {
+function renderFrame(ctx: CanvasRenderingContext2D, el: FrameElement, label: boolean) {
 	const r = Math.min(el.cornerRadius, el.width / 2, el.height / 2)
 
-	// Frame label
-	ctx.font = "11px sans-serif"
-	ctx.fillStyle = "oklch(0.556 0 0)"
-	ctx.textAlign = "left"
-	ctx.textBaseline = "bottom"
-	ctx.fillText(el.name, el.x, el.y - 4)
+	if (label) {
+		ctx.font = "11px sans-serif"
+		ctx.fillStyle = "oklch(0.556 0 0)"
+		ctx.textAlign = "left"
+		ctx.textBaseline = "bottom"
+		ctx.fillText(el.name, el.x, el.y - 4)
+	}
 
 	// Frame body
 	if (r > 0) {
@@ -191,14 +188,20 @@ function renderFrame(ctx: CanvasRenderingContext2D, el: FrameElement) {
 		}
 		if (el.stroke) {
 			applyStroke(ctx, el)
-			ctx.stroke()
+			ctx.strokeRect(el.x, el.y, el.width, el.height)
 		}
 	}
+}
+
+export interface RenderElementOptions {
+	/** Draw a frame's name above it. Exports leave it out. Default true */
+	frameLabels?: boolean
 }
 
 export function renderElement(
 	ctx: CanvasRenderingContext2D,
 	el: DesignElement,
+	{ frameLabels = true }: RenderElementOptions = {},
 ) {
 	if (!el.visible) return
 
@@ -219,7 +222,7 @@ export function renderElement(
 			renderLine(ctx, el)
 			break
 		case "frame":
-			renderFrame(ctx, el)
+			renderFrame(ctx, el, frameLabels)
 			break
 	}
 

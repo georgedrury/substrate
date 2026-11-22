@@ -159,6 +159,15 @@ export function persistBoard(): () => void {
 
 Selection and history are not saved, which is usually what you want. Seed a starter board with `addElement` only when `restoreBoard()` returns `false`, and give the starter shapes theme-safe colours.
 
+## Export
+
+`useCanvasExport()` (registry item `use-canvas-export`) returns `exportPng(options?)` and `exportSvg(options?)`, which download the selection, or the whole board when nothing is selected. Wire them to a command palette, a menu or a shortcut; `DesignCanvas` doesn't bind one, and ⇧⌘E is the usual choice for PNG.
+
+- Each returns `false` and downloads nothing when nothing visible is in scope; show a toast so the click doesn't look broken
+- Options: `scope` (`"auto" | "selection" | "board"`), `filename`, `padding`, `background` (transparent by default) and, for PNG, `scale` (default 2)
+- The output is cropped to the rotated, stroked elements and leaves out the grid, selection, guides and frame labels. The PNG is drawn by the canvas renderer, so a new element type you add to `renderElement` exports as PNG too; add an `elementToSvg` case in `canvas/export.ts` for SVG
+- SVG colours in OKLCH are written as hex so other tools can open them
+
 ## Current limits
 
 - **Rotation** works on a single selection: drag the round handle above it (hold Shift to snap to 15°), and the box, handles and cursors turn with the shape. Resizing a rotated shape keeps the opposite corner fixed. Several selected elements can be moved and deleted but not rotated or resized together; there is no group transform.

@@ -29,6 +29,8 @@ import {
 	CommandShortcut,
 } from "@/registry/substrate/components/command-palette"
 import { ShortcutOverlay } from "@/registry/substrate/components/shortcut-overlay"
+import { toast } from "@/registry/substrate/components/toast"
+import { useCanvasExport } from "@/registry/substrate/hooks/use-canvas-export"
 import {
 	createKeyboardShortcuts,
 } from "@/registry/substrate/lib/keyboard-shortcuts"
@@ -43,6 +45,8 @@ import {
 	RiArtboardLine,
 	RiGridLine,
 	RiFocus3Line,
+	RiImageLine,
+	RiShapeLine,
 } from "@remixicon/react"
 
 
@@ -84,6 +88,12 @@ const SHORTCUT_GROUPS = [
 		],
 	},
 	{
+		heading: "Export",
+		shortcuts: [
+			{ label: "Export PNG", key: "⌘+Shift+E" },
+		],
+	},
+	{
 		heading: "View",
 		shortcuts: [
 			{ label: "Zoom in", key: "⌘+=" },
@@ -103,12 +113,26 @@ const SHORTCUT_GROUPS = [
 // run each twice. Only what the canvas doesn't cover is added.
 function useEditorShortcuts() {
 	const toggleGrid = useDocumentStore((s) => s.toggleGrid)
+	const { exportPng } = useCanvasExport()
 
 	useEffect(() => {
 		return createKeyboardShortcuts([
 			{ key: "g", handler: () => toggleGrid(), label: "Toggle grid", group: "View" },
+			{
+				key: "e",
+				meta: true,
+				shift: true,
+				handler: () => void exportWithFeedback(() => exportPng()),
+				label: "Export PNG",
+				group: "Export",
+			},
 		])
-	}, [toggleGrid])
+	}, [toggleGrid, exportPng])
+}
+
+// An export with nothing visible downloads nothing, so say why
+async function exportWithFeedback(run: () => boolean | Promise<boolean>) {
+	if (!(await run())) toast.info("Nothing to export")
 }
 
 // ── Command palette items ──
@@ -122,6 +146,8 @@ function EditorCommandPalette() {
 	const deselectAll = useDocumentStore((s) => s.deselectAll)
 	const arrange = useDocumentStore((s) => s.arrange)
 	const hasSelection = useDocumentStore((s) => s.selectedIds.size > 0)
+	const { exportPng, exportSvg } = useCanvasExport()
+	const exportScope = hasSelection ? "selection" : "board"
 
 	return (
 		<CommandPalette>
@@ -185,6 +211,15 @@ function EditorCommandPalette() {
 						</CommandItem>
 					</CommandGroup>
 				)}
+				<CommandGroup heading="Export">
+					<CommandItem onSelect={() => void exportWithFeedback(() => exportPng())}>
+						<RiImageLine className="size-4" /> Export {exportScope} as PNG
+						<CommandShortcut>⌘⇧E</CommandShortcut>
+					</CommandItem>
+					<CommandItem onSelect={() => void exportWithFeedback(() => exportSvg())}>
+						<RiShapeLine className="size-4" /> Export {exportScope} as SVG
+					</CommandItem>
+				</CommandGroup>
 				<CommandGroup heading="View">
 					<CommandItem onSelect={() => toggleGrid()}>
 						<RiGridLine className="size-4" /> Toggle grid

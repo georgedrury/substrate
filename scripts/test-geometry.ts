@@ -12,6 +12,9 @@ import {
 } from "../registry/substrate/lib/math"
 import { snapBounds } from "../registry/substrate/lib/snap"
 import { arrangeOrder } from "../registry/substrate/stores/document-store"
+import { elementToSvg, elementsToSvg, exportBounds } from "../registry/substrate/canvas/export"
+import { oklchToHex } from "../registry/substrate/lib/color"
+import { createLine, createRectangle, createText } from "../registry/substrate/lib/element-factory"
 import type { HandlePosition } from "../registry/substrate/types"
 
 const OPPOSITE: Record<HandlePosition, HandlePosition> = {
@@ -137,6 +140,48 @@ expect(arranged(["c", "d"], "backward") === "acdbe", "neighbours move backward t
 expect(arranged(["e"], "forward") === "abcde", "the top element can't go further forward")
 expect(arranged(["a"], "backward") === "abcde", "the bottom element can't go further back")
 expect(arranged(["d", "e"], "forward") === "abcde", "a selection already on top stays put")
+
+// Export
+const sameBounds = (a: ReturnType<typeof exportBounds>, b: { x: number; y: number; width: number; height: number }) =>
+	a !== null && a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height
+const plain = { ...createRectangle({ x: 10, y: 10, width: 100, height: 50 }), fill: null, stroke: null }
+expect(sameBounds(exportBounds([plain]), { x: 10, y: 10, width: 100, height: 50 }), "an unstroked box exports at its own size")
+const stroked = { ...plain, stroke: { color: "#000", width: 4, opacity: 1 } }
+expect(sameBounds(exportBounds([stroked]), { x: 8, y: 8, width: 104, height: 54 }), "the stroke's outer half is included")
+expect(sameBounds(exportBounds([plain], 10), { x: 0, y: 0, width: 120, height: 70 }), "padding goes on every side")
+const quarterTurn = { ...plain, x: 0, y: 0, rotation: 90 }
+expect(sameBounds(exportBounds([quarterTurn]), { x: 25, y: -25, width: 50, height: 100 }), "a rotated box exports its rotated extent")
+const flat = createLine({ x: 0, y: 0, width: 100, height: 0 })
+expect(sameBounds(exportBounds([flat]), { x: -1, y: -1, width: 102, height: 2 }), "a flat line still has its stroke's height")
+const fractional = { ...plain, x: 0.4, y: 0.6, width: 10.2, height: 10 }
+expect(sameBounds(exportBounds([fractional]), { x: 0, y: 0, width: 11, height: 11 }), "bounds round out to whole pixels")
+expect(exportBounds([{ ...plain, visible: false }]) === null, "hidden elements export nothing")
+expect(exportBounds([]) === null, "no elements export nothing")
+
+const rounded = { ...plain, cornerRadius: 200 }
+expect(elementToSvg(rounded).includes('rx="25"'), "corner radius is capped at half the shorter side")
+expect(elementToSvg({ ...plain, rotation: 30 }).includes('transform="rotate(30 60 35)"'), "rotation turns about the centre")
+expect(elementToSvg({ ...plain, visible: false }) === "", "a hidden element writes nothing")
+expect(elementToSvg(plain).includes('fill="none"'), "no fill is written as none")
+const label = createText({ x: 0, y: 0, width: 100, height: 20 })
+const tricky = { ...label, textStyle: { ...label.textStyle, content: "a < b & c\nline two", textAlign: "center" as const } }
+const textSvg = elementToSvg(tricky)
+expect(textSvg.includes("a &lt; b &amp; c</tspan>"), "text is escaped")
+expect((textSvg.match(/<tspan/g) ?? []).length === 2, "each line of text is its own tspan")
+expect(textSvg.includes('text-anchor="middle"') && textSvg.includes('x="50"'), "centred text anchors at the middle")
+const translucent = { ...plain, fill: { type: "solid" as const, color: "oklch(1 0 0 / 0.5)", opacity: 0.5 } }
+expect(elementToSvg(translucent).includes('fill="#ffffff" fill-opacity="0.25"'), "colour alpha and fill opacity multiply")
+const file = elementsToSvg([plain, stroked], { background: "#fff" })
+expect(file.startsWith('<svg xmlns="http://www.w3.org/2000/svg" width="104" height="54" viewBox="8 8 104 54">'), "the SVG is cropped to its contents")
+expect(file.indexOf('fill="#fff"') < file.indexOf("<rect x=\"10\""), "the background is drawn first")
+
+expect(oklchToHex("oklch(1 0 0)")?.hex === "#ffffff", "OKLCH white is #ffffff")
+expect(oklchToHex("oklch(0 0 0)")?.hex === "#000000", "OKLCH black is #000000")
+expect(oklchToHex("oklch(0.628 0.2577 29.23)")?.hex === "#ff0000", "OKLCH sRGB red is #ff0000")
+expect(oklchToHex("oklch(62.8% 0.2577 29.23deg)")?.hex === "#ff0000", "percentage lightness and deg hue parse")
+expect(oklchToHex("oklch(0.6 0.2 250 / 0.1)")?.alpha === 0.1, "alpha parses")
+expect(oklchToHex("oklch(0.9 0.4 150)")?.hex.length === 7, "colours outside sRGB clip to valid hex")
+expect(oklchToHex("#123456") === null, "non-OKLCH colours are left alone")
 
 if (failures.length > 0) {
 	console.error(`${failures.length} of ${checks} checks failed`)

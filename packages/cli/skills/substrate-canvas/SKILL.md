@@ -87,6 +87,7 @@ These hooks are tightly coupled to the 2D canvas surface and its stores:
 | `useCanvasInteraction` | `hooks/use-canvas-interaction.ts` | Orchestrates tool-specific behaviour (select, create, pan) |
 | `useHitTest` | `hooks/use-hit-test.ts` | Point-in-element and handle hit detection |
 | `useKeyboardShortcuts` | `hooks/use-keyboard-shortcuts.ts` | Canvas-specific keyboard bindings, including ⌘] / ⌘[ (with ⌥ for front and back) for stacking order via the store's `arrange` |
+| `useCanvasExport` | `hooks/use-canvas-export.ts` | `exportPng` and `exportSvg` for the selection or the whole board. Returns false when there is nothing to export |
 
 These are typically used together inside a `DesignCanvas` or similar surface component. See **substrate-surfaces** for how they compose.
 
@@ -165,6 +166,24 @@ Core geometry functions.
 | `handlePosition(handle, bounds, rotation)` | Where a resize handle, or `"rotate"`, sits on a rotated box |
 | `resizeBounds(start, handle, delta, rotation)` | Resize by dragging a handle. The opposite handle stays fixed, also when rotated |
 | `HANDLE_SIZE`, `ROTATE_HANDLE_OFFSET`, `HANDLES` | Handle geometry shared by the renderer and hit-test |
+
+---
+
+### canvas export
+
+`registry/substrate/canvas/export.ts` (installs to `components/substrate/export.ts`)
+
+Export without the store, for any list of `DesignElement`s, back to front.
+
+| Function | Purpose |
+| --- | --- |
+| `elementsToSvg(elements, { padding?, background? })` | A standalone SVG string, cropped to the elements. OKLCH colours become hex |
+| `elementsToPng(elements, { padding?, background?, scale? })` | A PNG `Blob`, drawn by the canvas renderer without frame labels |
+| `exportBounds(elements, padding?)` | The whole-pixel area an export covers, including rotation and stroke, or null if nothing is visible |
+| `elementToSvg(element)` | One element as an SVG tag |
+| `downloadFile(blobOrString, filename, type?)` | Save through a browser download |
+
+`oklchToHex(color)` in `lib/color.ts` does the colour conversion and returns `{ hex, alpha }`, or null for colours that aren't OKLCH.
 
 ---
 

@@ -260,6 +260,38 @@
       ]
     },
     {
+      "name": "canvas-export",
+      "type": "registry:lib",
+      "title": "Canvas export",
+      "description": "Export design elements to PNG or SVG, cropped to their rotated and stroked bounds, without editor chrome. SVG colours are converted to hex so other tools can open the file.",
+      "author": "George Drury <info@georgedrury.co.uk>",
+      "categories": [
+        "substrate",
+        "canvas"
+      ],
+      "registryDependencies": [
+        "https://substrate.georgedrury.co.uk/r/types",
+        "https://substrate.georgedrury.co.uk/r/math",
+        "https://substrate.georgedrury.co.uk/r/bounding-box",
+        "https://substrate.georgedrury.co.uk/r/color",
+        "https://substrate.georgedrury.co.uk/r/renderer"
+      ],
+      "meta": {
+        "lineage": [
+          {
+            "name": "Substrate"
+          }
+        ]
+      },
+      "files": [
+        {
+          "path": "registry/substrate/canvas/export.ts",
+          "type": "registry:lib",
+          "target": "components/substrate/export.ts"
+        }
+      ]
+    },
+    {
       "name": "hit-test",
       "type": "registry:lib",
       "title": "Hit Test",
@@ -478,6 +510,36 @@
           "path": "registry/substrate/hooks/use-canvas-clipboard.ts",
           "type": "registry:hook",
           "target": "hooks/substrate/use-canvas-clipboard.ts"
+        }
+      ]
+    },
+    {
+      "name": "use-canvas-export",
+      "type": "registry:hook",
+      "title": "useCanvasExport",
+      "description": "Download the design canvas board or selection as PNG or SVG.",
+      "author": "George Drury <info@georgedrury.co.uk>",
+      "categories": [
+        "substrate",
+        "canvas"
+      ],
+      "registryDependencies": [
+        "https://substrate.georgedrury.co.uk/r/document-store",
+        "https://substrate.georgedrury.co.uk/r/canvas-export",
+        "https://substrate.georgedrury.co.uk/r/types"
+      ],
+      "meta": {
+        "lineage": [
+          {
+            "name": "Substrate"
+          }
+        ]
+      },
+      "files": [
+        {
+          "path": "registry/substrate/hooks/use-canvas-export.ts",
+          "type": "registry:hook",
+          "target": "hooks/substrate/use-canvas-export.ts"
         }
       ]
     },

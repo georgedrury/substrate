@@ -1,0 +1,70 @@
+---
+title: Canvas Export
+description: Download the design canvas board or selection as PNG or SVG.
+---
+
+## Install
+
+```bash
+npx shadcn@latest add https://substrate.georgedrury.co.uk/r/use-canvas-export
+```
+
+This brings in `canvas-export`, the functions that do the work, which you can also install on their own for surfaces that don't use the document store.
+
+## Usage
+
+```tsx
+import { useCanvasExport } from "@/hooks/substrate/use-canvas-export"
+
+function ExportButtons() {
+	const { exportPng, exportSvg } = useCanvasExport()
+	return (
+		<>
+			<button onClick={() => exportPng()}>Export PNG</button>
+			<button onClick={() => exportSvg()}>Export SVG</button>
+		</>
+	)
+}
+```
+
+Both export the selection when there is one and the whole board otherwise. Pass `scope: "selection"` or `scope: "board"` to choose. The file is named after the element when one is selected, or `selection` or `board`; pass `filename` (without the extension) to override it.
+
+Each call returns `false` and downloads nothing when there is nothing visible to export, so you can say so:
+
+```ts
+if (!(await exportPng())) toast.info("Nothing to export")
+```
+
+## Options
+
+| Option       | Default     | Description                                          |
+| ------------ | ----------- | ---------------------------------------------------- |
+| `scope`      | `"auto"`    | `"auto"`, `"selection"` or `"board"`                 |
+| `filename`   | from scope  | File name without the extension                      |
+| `padding`    | `0`         | Space around the elements, in world units            |
+| `background` | transparent | A colour to fill behind the elements                 |
+| `scale`      | `2`         | PNG only: pixels per world unit                      |
+
+## What's exported
+
+- The image is cropped to the elements, including rotation and the outer half of each stroke, rounded out to whole pixels.
+- Editor chrome is left out: selection, guides, the grid and frame labels.
+- Hidden elements are skipped. Stacking order is kept.
+- SVG colours written in OKLCH are converted to hex, so the file opens in tools that don't read OKLCH. Colours outside sRGB are clipped.
+- Text in SVG stays as live `<text>`, so it renders in whatever font the viewer has.
+
+## Without the store
+
+```ts
+import { elementsToPng, elementsToSvg, downloadFile, exportBounds } from "@/components/substrate/export"
+
+const svg = elementsToSvg(elements, { padding: 16 })
+downloadFile(svg, "drawing.svg")
+
+const png = await elementsToPng(elements, { scale: 3, background: "#fff" })
+downloadFile(png, "drawing.png")
+
+exportBounds(elements) // → { x, y, width, height } the export would cover, or null
+```
+
+Pass elements back to front. `elementsToPng` draws with the same renderer as `DesignCanvas`, so the PNG matches the canvas.
