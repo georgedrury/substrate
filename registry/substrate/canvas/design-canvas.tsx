@@ -43,7 +43,7 @@ export function DesignCanvas() {
 	const activeTool = useToolStore((s) => s.activeTool)
 
 	const { markDirty, dragStateRef } = useCanvasRenderer(canvasRef, containerRef)
-	const { onPointerDown, onPointerMove, onPointerUp, onWheel, activeHandle } =
+	const { onPointerDown, onPointerMove, onPointerUp, onDoubleClick, onWheel, activeHandle } =
 		useCanvasInteraction(markDirty, dragStateRef)
 	const selectedRotation = useDocumentStore((s) => {
 		if (s.selectedIds.size !== 1) return 0
@@ -75,6 +75,7 @@ export function DesignCanvas() {
 				onPointerDown={onPointerDown}
 				onPointerMove={onPointerMove}
 				onPointerUp={onPointerUp}
+				onDoubleClick={onDoubleClick}
 			/>
 		</div>
 	)

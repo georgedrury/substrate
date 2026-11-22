@@ -31,6 +31,7 @@ export default function Editor() {
 - Pointer event handling for create, move, resize, rotate, pan, and marquee select. Several selected elements share one box that resizes and rotates them together, with the angle shown while rotating
 - Keyboard shortcuts for tool switching, undo/redo, delete, and zoom
 - Copy, cut and paste through the system clipboard
+- Groups: ⌘G groups the selection and ⇧⌘G ungroups it. A click selects a whole group and a double-click goes inside it. See [Groups](/docs/utilities/groups)
 - Stacking order: ⌘] and ⌘[ bring the selection forward and send it backward, and ⌥⌘] and ⌥⌘[ bring it to the front and send it to the back. Menus can call the store's `arrange("forward" | "backward" | "front" | "back", ids?)`, which records one undo step
 - Cursor changes based on active tool
 

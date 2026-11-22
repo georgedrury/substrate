@@ -95,6 +95,7 @@ See the `wire-interactions` skill for the full state machine. Key patterns:
 - Drag on the rotate handle → rotate (Shift snaps to 15°), with the angle shown beside the pointer
 - ⌘C, ⌘X, ⌘V copy, cut and paste the selection through the system clipboard (`useCanvasClipboard`, mounted by `DesignCanvas`). Pasted copies get new ids, sit on top and are selected; each paste of the same copy steps 20 down and right, and a paste straight after a cut lands in place. The store's `pasteElements(items, offset)` does the same for your own menus
 - ⌘] and ⌘[ bring the selection forward and send it backward one step; ⌥⌘] and ⌥⌘[ bring it to the front and send it to the back. Several selected elements keep their order among themselves. For menus, call the store's `arrange(command, ids?)` (`"forward" | "backward" | "front" | "back"`, the selection by default); it records one undo step and none when nothing moves
+- ⌘G groups the selection and ⇧⌘G ungroups it (store: `groupSelection(ids?)`, `ungroupSelection(ids?)`). A click on a grouped element selects its outermost group; a double-click goes one level in, down to the element itself, and further clicks stay inside that group until you click outside it. The marquee picks up whole groups. Groups nest, and copy, paste and duplicate keep them
 - Moving and resizing snap to other elements' edges and centres, with red guide lines, and to the grid when it is showing. Hold Cmd or Ctrl to place freely; `toggleSnapping()` in the store turns it off. Rotated shapes snap when moved but not when resized
 - Drag with shape tool → create new element
 - Middle-click or hand tool → pan
@@ -134,6 +135,7 @@ export function persistBoard(): () => void {
     const changed =
       state.elements !== prev.elements ||
       state.elementOrder !== prev.elementOrder ||
+      state.groups !== prev.groups ||
       state.camera !== prev.camera ||
       state.showGrid !== prev.showGrid
     if (!changed) return
@@ -142,6 +144,7 @@ export function persistBoard(): () => void {
       const snapshot: DocumentSnapshot = {
         elements: state.elements,
         elementOrder: state.elementOrder,
+        groups: state.groups,
         camera: state.camera,
         showGrid: state.showGrid,
       }
@@ -152,6 +155,15 @@ export function persistBoard(): () => void {
 ```
 
 Selection and history are not saved, which is usually what you want. Seed a starter board with `addElement` only when `restoreBoard()` returns `false`, and give the starter shapes theme-safe colours.
+
+## Groups
+
+Groups are stored apart from elements, in the store's `groups` (`Record<string, Group>`, where `Group` is `{ id, name, children }` and children are element or group ids). They have no geometry and are never drawn or hit-tested; the selection always holds element ids, and groups only decide what a click picks up. So everything that works on a selection (move, resize, rotate, arrange, delete, export) works on groups unchanged.
+
+- `lib/groups.ts` has the pure logic: `selectionTarget(hitId, selectedIds, groups, { deep? })` is what a click selects, `leavesOf(id, groups)` the elements inside a group, `selectionUnits(selectedIds, groups)` what a selection is made of (for outlines and layer highlighting), and `parentMap`, `ancestry`, `groupsWithin`
+- Deleting elements tidies groups: a group left with fewer than two children dissolves
+- To show groups in a layer list, walk `groups` from the top-level ids (those with no parent in `parentMap(groups)`), placing each group at its topmost element's position. The docs demo's `layers-panel.tsx` does this with `LayerItem`'s `depth`
+- Grouping gathers the members next to each other in `elementOrder`; arrange commands move a selected group's elements together
 
 ## Export
 

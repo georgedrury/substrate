@@ -1,0 +1,54 @@
+---
+title: Groups
+description: Group canvas elements so they select, move and transform together.
+---
+
+## Install
+
+```bash
+npx shadcn@latest add https://substrate.georgedrury.co.uk/r/groups
+```
+
+`DesignCanvas` and `document-store` already use it. Install it on its own for other surfaces.
+
+## How groups work
+
+A group is `{ id, name, children }`, where each child is an element id or another group's id. Groups live in the document store's `groups`, apart from `elements`: they have no position or size of their own and are never drawn. The selection always holds element ids, and groups only decide which elements a click picks up. Moving, resizing, rotating, arranging, deleting and exporting a group are the same as doing it to its elements.
+
+On the canvas:
+
+- ⌘G groups the selection and ⇧⌘G ungroups it
+- A click on a grouped element selects its outermost group
+- A double-click goes one level in, down to the element itself. Until you click outside the group, clicks select inside it
+- The marquee picks up whole groups
+- Copy, paste and duplicate keep groups; deleting elements dissolves any group left with fewer than two
+
+## Store actions
+
+```ts
+const { groupSelection, ungroupSelection, updateGroup, groups } = useDocumentStore.getState()
+
+groupSelection()            // or groupSelection(ids)
+ungroupSelection()          // dissolves the groups the selection is made of
+pushSnapshot(); updateGroup(id, { name: "Header" })
+```
+
+`groupSelection` and `ungroupSelection` record their own undo step. Save `groups` alongside `elements` and `elementOrder` when persisting a board.
+
+## Helpers
+
+```ts
+import { selectionTarget, leavesOf, selectionUnits } from "@/lib/substrate/groups"
+
+// What a click on element hitId selects
+const target = selectionTarget(hitId, selectedIds, groups)
+select(leavesOf(target, groups))
+
+// One level further in, for a double-click
+selectionTarget(hitId, selectedIds, groups, { deep: true })
+
+// The groups and loose elements a selection is made of, e.g. for highlighting layers
+selectionUnits(selectedIds, groups)
+```
+
+Also `groupUnits`, `ungroup`, `pruneGroups`, `cloneGroups`, `groupsWithin`, `gatherOrder`, `parentMap` and `ancestry`, all pure.

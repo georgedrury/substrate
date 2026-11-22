@@ -48,14 +48,17 @@ Keyboard events (DOM)
 1. Convert screen point → world point (useCanvasTransform)
 2. Check for resize handle hit (useHitTest)
    → Yes: start "resizing" drag
-3. Check for element hit (useHitTest)
+3. Check for element hit (useHitTest), then widen it to what a click selects:
+   leavesOf(selectionTarget(hitId, selectedIds, groups), groups) — the element, or its group
    → Yes + already selected: start "moving" drag
    → Yes + not selected: select it, start "moving" drag
-   → Yes + shift held: toggle selection
+   → Yes + shift held: add it to the selection, or remove it if it was all selected
 4. No hit + shape tool active: start "creating" drag
 5. No hit + select tool: start "marquee_selecting" drag
 6. Middle button or hand tool: start "panning" drag
 ```
+
+A double-click (`onDoubleClick` from `useCanvasInteraction`, wired by `DesignCanvas`) selects `selectionTarget(hitId, selectedIds, groups, { deep: true })`: one level further into a group. The marquee widens its hits the same way, so it never selects part of a group.
 
 ### Pointer move logic
 

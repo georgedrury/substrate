@@ -83,6 +83,20 @@ export type DesignElement =
   | LineElement
   | FrameElement
 
+// ── Groups ──
+
+/**
+ * A named set of elements that select, move and transform together. Groups
+ * hold ids, not geometry: `children` are element ids or other group ids, and a
+ * group's box is the box around its elements. Groups live in the document
+ * store's `groups`, apart from `elements`, so they are never drawn or hit.
+ */
+export interface Group {
+  id: string
+  name: string
+  children: string[]
+}
+
 // ── Camera ──
 
 export interface Camera {

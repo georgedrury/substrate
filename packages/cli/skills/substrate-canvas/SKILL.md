@@ -123,6 +123,25 @@ drawGuides(snap.lines) // { axis, value, start, end } in the same space as the b
 
 ---
 
+### groups
+
+`registry/substrate/lib/groups.ts`
+
+Pure helpers for nested groups. Groups hold element or group ids; the selection holds element ids.
+
+| Function | Purpose |
+| --- | --- |
+| `selectionTarget(hitId, selectedIds, groups, { deep? })` | What a click on an element selects: its outermost group, or the next level down once the selection is inside a group. `deep` goes one level further, for a double-click |
+| `leavesOf(id, groups)` | The elements inside a group at any depth, or `[id]` for an element |
+| `selectionUnits(selectedIds, groups)` | The groups and loose elements a selection is made of |
+| `groupUnits(groups, selectedIds, { id, name })` / `ungroup(groups, ids)` | Group a selection (nesting inside a shared parent group) or dissolve groups |
+| `pruneGroups(groups, exists)` | Drop deleted ids and dissolve groups left with fewer than two children |
+| `cloneGroups(groups, idMap, newId)` / `groupsWithin(groups, ids)` | Copy the groups wholly inside a set of copied elements, for duplicate and paste |
+| `gatherOrder(order, leaves)` | Move a group's elements next to each other in the stacking order |
+| `parentMap(groups)` / `ancestry(id, groups)` | Each id's parent, and the chain of groups around an id |
+
+---
+
 ### boundingBox
 
 `registry/substrate/lib/bounding-box.ts`
@@ -197,7 +216,7 @@ Export without the store, for any list of `DesignElement`s, back to front.
 
 `registry/substrate/stores/document-store.ts`
 
-Central store for the 2D canvas surface – elements, selection, camera, history.
+Central store for the 2D canvas surface – elements, groups, selection, camera, history. Groups (`groups`, with `groupSelection`, `ungroupSelection` and `updateGroup`) are part of undo and redo and of `DocumentSnapshot`, where they are optional so older saved boards still load.
 
 ### tool-store
 

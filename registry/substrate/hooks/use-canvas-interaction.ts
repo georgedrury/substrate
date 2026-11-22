@@ -9,6 +9,7 @@ import { useCanvasDrag } from "./use-canvas-drag"
 import { getElementsInBounds } from "@/components/substrate/hit-test"
 import { GRID_SIZE } from "@/components/substrate/renderer"
 import { snapBounds, type BoxEdge, type SnapLine } from "@/lib/substrate/snap"
+import { leavesOf, selectionTarget } from "@/lib/substrate/groups"
 import type { DragState } from "./use-canvas-renderer"
 import {
   createRectangle,
@@ -77,7 +78,6 @@ export function useCanvasInteraction(
   const updateElement = useDocumentStore((s) => s.updateElement)
   const select = useDocumentStore((s) => s.select)
   const deselectAll = useDocumentStore((s) => s.deselectAll)
-  const toggleSelection = useDocumentStore((s) => s.toggleSelection)
   const setHovered = useDocumentStore((s) => s.setHovered)
   const pushSnapshot = useDocumentStore((s) => s.pushSnapshot)
 
@@ -173,20 +173,28 @@ export function useCanvasInteraction(
           }
         }
 
-        // Check element hit
+        // Check element hit. A grouped element picks up its group (see selectionTarget)
         const hitId = getElementAtScreenPoint(screenPoint)
         if (hitId) {
+          const groups = useDocumentStore.getState().groups
+          const target = leavesOf(selectionTarget(hitId, selectedIds, groups), groups).filter((id) => elements[id])
+          const allSelected = target.every((id) => selectedIds.has(id))
+          let idsToMove: Set<string> = selectedIds
           if (e.shiftKey) {
-            toggleSelection(hitId)
-          } else if (!selectedIds.has(hitId)) {
-            select([hitId])
+            const next = new Set(selectedIds)
+            for (const id of target) {
+              if (allSelected) next.delete(id)
+              else next.add(id)
+            }
+            select([...next])
+            idsToMove = next
+          } else if (!allSelected) {
+            select(target)
+            idsToMove = new Set(target)
           }
 
           // Prepare for move
           const positions: Record<string, { x: number; y: number; width: number; height: number }> = {}
-          const idsToMove = selectedIds.has(hitId)
-            ? selectedIds
-            : new Set([hitId])
           for (const id of idsToMove) {
             const el = elements[id]
             if (el) positions[id] = { x: el.x, y: el.y, width: el.width, height: el.height }
@@ -230,7 +238,7 @@ export function useCanvasInteraction(
     [
       activeTool, getCanvasPoint, toWorld, getHandleAtScreenPoint,
       getElementAtScreenPoint, selectedIds, elements,
-      select, toggleSelection, deselectAll, startDrag,
+      select, deselectAll, startDrag,
     ]
   )
 
@@ -446,7 +454,10 @@ export function useCanvasInteraction(
           const bounds = normalizeBounds(drag.startWorld, worldPoint)
           const ids = getElementsInBounds(bounds, elements, elementOrder)
           if (ids.length > 0) {
-            select(ids, e.shiftKey)
+            // Touching any element of a group picks up the whole group
+            const groups = useDocumentStore.getState().groups
+            const picked = new Set(ids.flatMap((id) => leavesOf(selectionTarget(id, new Set(), groups), groups)))
+            select([...picked].filter((id) => elements[id]), e.shiftKey)
           }
           break
         }
@@ -462,6 +473,21 @@ export function useCanvasInteraction(
       endDrag, getCanvasPoint, toWorld, activeTool, addElement,
       select, setTool, pushSnapshot, elements, elementOrder, markDirty, dragStateRef,
     ]
+  )
+
+  // A double-click goes one level into a group, down to the element itself
+  const onDoubleClick = useCallback(
+    (e: React.MouseEvent<HTMLCanvasElement>) => {
+      if (activeTool !== "select") return
+      const rect = e.currentTarget.getBoundingClientRect()
+      const hitId = getElementAtScreenPoint({ x: e.clientX - rect.left, y: e.clientY - rect.top })
+      if (!hitId) return
+      const { groups, selectedIds: current } = useDocumentStore.getState()
+      const target = selectionTarget(hitId, current, groups, { deep: true })
+      select(leavesOf(target, groups).filter((id) => elements[id]))
+      markDirty()
+    },
+    [activeTool, getElementAtScreenPoint, select, elements, markDirty],
   )
 
   // A native listener (see DesignCanvas): React's onWheel is passive
@@ -484,7 +510,7 @@ export function useCanvasInteraction(
     [camera.zoom, zoomToPoint, pan, markDirty]
   )
 
-  return { onPointerDown, onPointerMove, onPointerUp, onWheel, activeHandle }
+  return { onPointerDown, onPointerMove, onPointerUp, onDoubleClick, onWheel, activeHandle }
 }
 
 // ── Helpers ──

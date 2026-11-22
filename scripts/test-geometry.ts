@@ -21,6 +21,19 @@ import { arrangeOrder } from "../registry/substrate/stores/document-store"
 import { elementToSvg, elementsToSvg, exportBounds } from "../registry/substrate/canvas/export"
 import { oklchToHex } from "../registry/substrate/lib/color"
 import { createLine, createRectangle, createText } from "../registry/substrate/lib/element-factory"
+import {
+	ancestry,
+	cloneGroups,
+	gatherOrder,
+	groupUnits,
+	groupsWithin,
+	leavesOf,
+	pruneGroups,
+	selectionTarget,
+	selectionUnits,
+	ungroup,
+	type Groups,
+} from "../registry/substrate/lib/groups"
 import type { HandlePosition } from "../registry/substrate/types"
 
 const OPPOSITE: Record<HandlePosition, HandlePosition> = {
@@ -188,6 +201,60 @@ for (let i = 0; i < 1000; i++) {
 }
 const ownCentre = rotateBoxAbout({ x: 0, y: 0, width: 40, height: 20 }, 10, { x: 20, y: 10 }, 30)
 expect(near(ownCentre.x, 0) && near(ownCentre.y, 0) && near(ownCentre.rotation, 40), "rotating about its own centre only changes the angle")
+
+// Groups: G2 holds G1 (a, b) and c; d and e are loose
+const nested: Groups = {
+	G1: { id: "G1", name: "Inner", children: ["a", "b"] },
+	G2: { id: "G2", name: "Outer", children: ["G1", "c"] },
+}
+const sel = (...ids: string[]) => new Set(ids)
+const sorted = (ids: string[]) => [...ids].sort().join("")
+expect(ancestry("a", nested).join(",") === "G2,G1,a", "ancestry runs outermost first")
+expect(sorted(leavesOf("G2", nested)) === "abc", "a group's leaves include nested groups' elements")
+expect(leavesOf("d", nested).join("") === "d", "an element is its own leaf")
+expect(selectionTarget("a", sel(), nested) === "G2", "a click selects the outermost group")
+expect(selectionTarget("a", sel("a", "b", "c"), nested) === "G2", "clicking a selected group keeps it")
+expect(selectionTarget("a", sel(), nested, { deep: true }) === "G1", "a double-click goes one level in")
+expect(selectionTarget("a", sel("a", "b"), nested) === "G1", "inside a group, a click selects the next level")
+expect(selectionTarget("c", sel("a", "b"), nested) === "c", "inside a group, a click selects a sibling")
+expect(selectionTarget("a", sel("a", "b"), nested, { deep: true }) === "a", "double-clicking again reaches the element")
+expect(selectionTarget("d", sel("a", "b"), nested) === "d", "a loose element selects itself")
+expect(selectionUnits(sel("a", "b", "c"), nested).join() === "G2", "a whole group is one unit")
+expect(selectionUnits(sel("a", "b"), nested).join() === "G1", "inside a group, a subgroup is one unit")
+expect(selectionUnits(sel("a", "b", "c", "d"), nested).join() === "G2,d", "a group and a loose element are two units")
+
+const grouped = groupUnits(nested, sel("d", "e"), { id: "G3", name: "New" })
+expect(grouped.G3?.children.join("") === "de", "grouping loose elements makes a top-level group")
+expect(groupUnits(nested, sel("a", "b", "c"), { id: "G3", name: "New" }) === nested, "a single unit isn't grouped again")
+const flatGroup: Groups = { G: { id: "G", name: "G", children: ["a", "b", "c"] } }
+const inner = groupUnits(flatGroup, sel("a", "b"), { id: "G4", name: "New" })
+expect(inner.G.children.join() === "G4,c" && inner.G4.children.join("") === "ab", "grouping inside a group nests the new group in its place")
+const wrapped = groupUnits(nested, sel("a", "b", "c", "d"), { id: "G5", name: "New" })
+expect(wrapped.G5.children.join() === "G2,d" && wrapped.G2 !== undefined, "grouping a group with an element nests the group")
+
+const opened = ungroup(nested, ["G2"])
+expect(!opened.G2 && opened.G1?.children.join("") === "ab", "ungrouping keeps the groups inside")
+const openedInner = ungroup(nested, ["G1"])
+expect(openedInner.G2.children.join() === "a,b,c", "ungrouping a nested group moves its children into its parent, in place")
+
+const withoutC = pruneGroups(nested, (id) => id !== "c")
+expect(!withoutC.G2 && withoutC.G1?.children.join("") === "ab", "a group left with one child dissolves")
+const withoutAC = pruneGroups(nested, (id) => id !== "a" && id !== "c")
+expect(Object.keys(withoutAC).length === 0, "dissolving cascades up through nested groups")
+const allGone = pruneGroups(nested, () => false)
+expect(Object.keys(allGone).length === 0, "deleting every element removes every group")
+
+let fresh = 0
+const copies = cloneGroups(nested, new Map([["a", "a2"], ["b", "b2"]]), () => `N${++fresh}`)
+expect(Object.values(copies).length === 1 && Object.values(copies)[0].children.join() === "a2,b2", "copying part of a group keeps the inner group it covers")
+fresh = 0
+const fullCopies = cloneGroups(nested, new Map([["a", "a2"], ["b", "b2"], ["c", "c2"]]), () => `N${++fresh}`)
+const outerCopy = Object.values(fullCopies).find((g) => g.name === "Outer")
+expect(outerCopy !== undefined && outerCopy.children.length === 2 && fullCopies[outerCopy.children[0]]?.name === "Inner", "copying a whole group copies its nested groups with new ids")
+expect(sorted(Object.keys(groupsWithin(nested, ["a", "b"]))) === "G1", "a clipboard keeps only groups wholly copied")
+
+expect(gatherOrder(["a", "x", "b", "y"], ["a", "b"]).join("") === "xaby", "grouping gathers members at the topmost one's place")
+expect(gatherOrder(["a", "b"], ["a", "b"]).join("") === "ab", "members already together stay put")
 
 // Angle readout
 expect(formatAngle(0) === "0°", "zero reads 0°")

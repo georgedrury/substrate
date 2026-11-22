@@ -81,6 +81,8 @@ const SHORTCUT_GROUPS = [
 	{
 		heading: "Arrange",
 		shortcuts: [
+			{ label: "Group", key: "⌘+G" },
+			{ label: "Ungroup", key: "⌘+Shift+G" },
 			{ label: "Bring forward", key: "⌘+]" },
 			{ label: "Send backward", key: "⌘+[" },
 			{ label: "Bring to front", key: "⌥+⌘+]" },
@@ -109,7 +111,7 @@ const SHORTCUT_GROUPS = [
 // ── Keyboard shortcuts wiring ──
 
 // DesignCanvas already installs the core shortcuts (tools, undo and redo,
-// delete, duplicate, select all, zoom) and copy, cut and paste, so registering them again here would
+// delete, duplicate, select all, zoom, arrange, group) and copy, cut and paste, so registering them again here would
 // run each twice. Only what the canvas doesn't cover is added.
 function useEditorShortcuts() {
 	const toggleGrid = useDocumentStore((s) => s.toggleGrid)
@@ -145,6 +147,8 @@ function EditorCommandPalette() {
 	const redo = useDocumentStore((s) => s.redo)
 	const deselectAll = useDocumentStore((s) => s.deselectAll)
 	const arrange = useDocumentStore((s) => s.arrange)
+	const groupSelection = useDocumentStore((s) => s.groupSelection)
+	const ungroupSelection = useDocumentStore((s) => s.ungroupSelection)
 	const hasSelection = useDocumentStore((s) => s.selectedIds.size > 0)
 	const { exportPng, exportSvg } = useCanvasExport()
 	const exportScope = hasSelection ? "selection" : "board"
@@ -197,6 +201,12 @@ function EditorCommandPalette() {
 				</CommandGroup>
 				{hasSelection && (
 					<CommandGroup heading="Arrange">
+						<CommandItem onSelect={() => groupSelection()}>
+							Group selection <CommandShortcut>⌘G</CommandShortcut>
+						</CommandItem>
+						<CommandItem onSelect={() => ungroupSelection()}>
+							Ungroup <CommandShortcut>⇧⌘G</CommandShortcut>
+						</CommandItem>
 						<CommandItem onSelect={() => arrange("forward")}>
 							Bring forward <CommandShortcut>⌘]</CommandShortcut>
 						</CommandItem>

@@ -15,6 +15,7 @@ import {
 	renderReadout,
 } from "@/components/substrate/renderer"
 import { worldToScreen, selectionBounds } from "@/lib/substrate/math"
+import { leavesOf, selectionUnits } from "@/lib/substrate/groups"
 import type { SnapLine } from "@/lib/substrate/snap"
 import type { Point, Bounds } from "@/lib/substrate/types"
 
@@ -41,6 +42,7 @@ export function useCanvasRenderer(
 	const camera = useDocumentStore((s) => s.camera)
 	const showGrid = useDocumentStore((s) => s.showGrid)
 	const selectedIds = useDocumentStore((s) => s.selectedIds)
+	const groups = useDocumentStore((s) => s.groups)
 	const activeTool = useToolStore((s) => s.activeTool)
 	const dirtyRef = useRef(true)
 	const dragStateRef = useRef<DragState>({
@@ -60,7 +62,7 @@ export function useCanvasRenderer(
 	// Mark dirty when state changes
 	useEffect(() => {
 		dirtyRef.current = true
-	}, [elements, elementOrder, camera, showGrid, selectedIds])
+	}, [elements, elementOrder, camera, showGrid, selectedIds, groups])
 
 	// Handle resize
 	useEffect(() => {
@@ -164,8 +166,19 @@ export function useCanvasRenderer(
 				return { x: topLeft.x, y: topLeft.y, width: b.width * camera.zoom, height: b.height * camera.zoom }
 			}
 			const selected = [...selectedIds].map((id) => elements[id]).filter((el) => el !== undefined)
-			for (const el of selected) {
-				renderSelectionBox(ctx, toScreenBounds(el), camera.zoom, el.rotation)
+			// Outline each unit of the selection: an element in its own box, a group in the box around it.
+			// A selection that is one group is outlined by the shared box alone.
+			const units = selectionUnits(selected.map((el) => el.id), groups)
+			if (units.length > 1 || !groups[units[0]]) {
+				for (const unit of units) {
+					const el = elements[unit]
+					if (el) {
+						renderSelectionBox(ctx, toScreenBounds(el), camera.zoom, el.rotation)
+						continue
+					}
+					const box = selectionBounds(leavesOf(unit, groups).map((id) => elements[id]).filter((m) => m !== undefined))
+					if (box) renderSelectionBox(ctx, toScreenBounds(box), camera.zoom, 0)
+				}
 			}
 			if (selected.length === 1) {
 				const el = selected[0]
@@ -214,6 +227,7 @@ export function useCanvasRenderer(
 		camera,
 		showGrid,
 		selectedIds,
+		groups,
 		activeTool,
 	])
 

@@ -121,7 +121,8 @@
       ],
       "registryDependencies": [
         "https://substrate.georgedrury.co.uk/r/types",
-        "https://substrate.georgedrury.co.uk/r/id"
+        "https://substrate.georgedrury.co.uk/r/id",
+        "https://substrate.georgedrury.co.uk/r/groups"
       ],
       "meta": {
         "lineage": [
@@ -427,7 +428,8 @@
         "https://substrate.georgedrury.co.uk/r/document-store",
         "https://substrate.georgedrury.co.uk/r/tool-store",
         "https://substrate.georgedrury.co.uk/r/renderer",
-        "https://substrate.georgedrury.co.uk/r/snap"
+        "https://substrate.georgedrury.co.uk/r/snap",
+        "https://substrate.georgedrury.co.uk/r/groups"
       ],
       "meta": {
         "lineage": [
@@ -466,7 +468,8 @@
         "https://substrate.georgedrury.co.uk/r/use-canvas-drag",
         "https://substrate.georgedrury.co.uk/r/renderer",
         "https://substrate.georgedrury.co.uk/r/snap",
-        "https://substrate.georgedrury.co.uk/r/use-canvas-renderer"
+        "https://substrate.georgedrury.co.uk/r/use-canvas-renderer",
+        "https://substrate.georgedrury.co.uk/r/groups"
       ],
       "meta": {
         "lineage": [
@@ -496,7 +499,8 @@
       "registryDependencies": [
         "https://substrate.georgedrury.co.uk/r/document-store",
         "https://substrate.georgedrury.co.uk/r/use-clipboard",
-        "https://substrate.georgedrury.co.uk/r/types"
+        "https://substrate.georgedrury.co.uk/r/types",
+        "https://substrate.georgedrury.co.uk/r/groups"
       ],
       "meta": {
         "lineage": [
@@ -1273,6 +1277,34 @@
           "path": "registry/substrate/lib/snap.ts",
           "type": "registry:lib",
           "target": "lib/substrate/snap.ts"
+        }
+      ]
+    },
+    {
+      "name": "groups",
+      "type": "registry:lib",
+      "title": "Groups",
+      "description": "Pure helpers for grouping canvas elements: what a click selects inside nested groups, grouping and ungrouping, tidying after deletes, and copying groups with their elements.",
+      "author": "George Drury <info@georgedrury.co.uk>",
+      "categories": [
+        "substrate",
+        "lib"
+      ],
+      "registryDependencies": [
+        "https://substrate.georgedrury.co.uk/r/types"
+      ],
+      "meta": {
+        "lineage": [
+          {
+            "name": "Substrate"
+          }
+        ]
+      },
+      "files": [
+        {
+          "path": "registry/substrate/lib/groups.ts",
+          "type": "registry:lib",
+          "target": "lib/substrate/groups.ts"
         }
       ]
     },

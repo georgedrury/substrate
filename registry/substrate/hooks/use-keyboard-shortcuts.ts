@@ -10,6 +10,8 @@ export function useKeyboardShortcuts() {
   const selectedIds = useDocumentStore((s) => s.selectedIds)
   const duplicateElements = useDocumentStore((s) => s.duplicateElements)
   const arrange = useDocumentStore((s) => s.arrange)
+  const groupSelection = useDocumentStore((s) => s.groupSelection)
+  const ungroupSelection = useDocumentStore((s) => s.ungroupSelection)
   const deleteElements = useDocumentStore((s) => s.deleteElements)
   const select = useDocumentStore((s) => s.select)
   const deselectAll = useDocumentStore((s) => s.deselectAll)
@@ -59,6 +61,15 @@ export function useKeyboardShortcuts() {
         e.preventDefault()
         const up = e.code === "BracketRight"
         arrange(e.altKey ? (up ? "front" : "back") : up ? "forward" : "backward")
+        return
+      }
+
+      // ⌘G groups the selection and ⇧⌘G ungroups it
+      if (meta && e.key.toLowerCase() === "g") {
+        if (selectedIds.size === 0) return
+        e.preventDefault()
+        if (e.shiftKey) ungroupSelection()
+        else groupSelection()
         return
       }
 
@@ -115,6 +126,7 @@ export function useKeyboardShortcuts() {
     },
     [
       elementOrder, selectedIds, duplicateElements, deleteElements, arrange,
+      groupSelection, ungroupSelection,
       select, deselectAll, pushSnapshot, undo, redo,
       setTool, setTemporaryTool, zoomIn, zoomOut, resetZoom,
     ]

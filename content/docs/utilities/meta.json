@@ -3,6 +3,7 @@
 		"keyboard-shortcuts",
 		"snap",
 		"bounding-box",
-		"canvas-export"
+		"canvas-export",
+		"groups"
 	]
 }
