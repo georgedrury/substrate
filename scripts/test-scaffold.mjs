@@ -11,16 +11,22 @@
 // Usage: node scripts/test-scaffold.mjs [--live] [case...]   (default: all)
 // --live tests against the deployed registry instead of the local build.
 // --keep leaves the scaffolded projects on disk after a passing run.
+// Each starter, and a few interaction states, is screenshotted in light and
+// dark and compared against tests/visual. After a deliberate visual change,
+// rebuild (npm run registry:build, create-substrate build) and run
+// npm run test:visual:update, then look at the new images before committing.
+// --update-visual writes the screenshots as the new baselines instead.
 // SUBSTRATE_TEST_SHOTS=<dir> saves a screenshot of each starter per theme.
 import { spawn } from "node:child_process"
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
-import { createServer } from "node:http"
-import { createServer as createTcpServer } from "node:net"
 import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { chromium } from "playwright"
 import { AxeBuilder } from "@axe-core/playwright"
+import pixelmatch from "pixelmatch"
+import { PNG } from "pngjs"
+import { freePort, packCli, run as runCommand, serveLocalRegistry } from "./lib/local-registry.mjs"
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..")
 const registry = JSON.parse(readFileSync(join(root, "registry.json"), "utf-8"))
@@ -31,6 +37,7 @@ const COMMAND_TIMEOUT_MS = 10 * 60 * 1000
 
 const live = process.argv.includes("--live")
 const keep = process.argv.includes("--keep")
+const updateVisual = process.argv.includes("--update-visual")
 const requested = process.argv.slice(2).filter((arg) => !arg.startsWith("--"))
 const unknown = requested.filter((name) => !CASES.includes(name))
 if (unknown.length > 0) {
@@ -39,38 +46,10 @@ if (unknown.length > 0) {
 }
 const cases = requested.length > 0 ? requested : CASES
 
-function run(command, args, options = {}) {
-	return new Promise((resolve) => {
-		const child = spawn(command, args, { ...options, stdio: ["ignore", "pipe", "pipe"] })
-		let output = ""
-		child.stdout.on("data", (chunk) => (output += chunk))
-		child.stderr.on("data", (chunk) => (output += chunk))
-		// A stalled install or prompt should fail with its output, not hang the run
-		const timer = setTimeout(() => {
-			output += `\nTimed out after ${COMMAND_TIMEOUT_MS / 60000} minutes`
-			child.kill("SIGKILL")
-		}, COMMAND_TIMEOUT_MS)
-		child.on("close", (code) => {
-			clearTimeout(timer)
-			resolve({ code: code ?? 1, output })
-		})
-	})
-}
+const run = (command, args, options) => runCommand(command, args, options, COMMAND_TIMEOUT_MS)
 
-// Serve public/r as the live site does (/r/name -> name.json), with item
-// URLs pointed back at this server so dependencies resolve locally too.
-const server = createServer((req, res) => {
-	const name = (req.url ?? "").replace(/^\/r\//, "").replace(/\.json$/, "")
-	const file = join(root, "public/r", `${name}.json`)
-	if (!/^[a-z0-9-]+$/.test(name) || !existsSync(file)) {
-		res.writeHead(404).end()
-		return
-	}
-	const body = readFileSync(file, "utf-8").replaceAll(`${registry.homepage}/r/`, `${base}/`)
-	res.writeHead(200, { "content-type": "application/json" }).end(body)
-})
-await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve))
-const base = live ? `${registry.homepage}/r` : `http://127.0.0.1:${server.address().port}/r`
+const server = await serveLocalRegistry(root)
+const base = live ? `${registry.homepage}/r` : server.base
 console.log(`Registry: ${base}`)
 const env = {
 	...process.env,
@@ -80,29 +59,16 @@ const env = {
 
 const workspace = mkdtempSync(join(tmpdir(), "substrate-test-"))
 
-// Scaffolded projects depend on @substrate-kit/cli, which may not be published
-// yet (the live run happens before publishing), so install the CLI from a
-// tarball of the local build.
-const cliVersion = JSON.parse(readFileSync(join(root, "packages/cli/package.json"), "utf-8")).version
-const pack = await run("npm", ["pack", "--pack-destination", workspace], { cwd: join(root, "packages/cli"), env })
-if (pack.code !== 0) {
-	console.error(`Could not pack the CLI\n${pack.output}`)
+// The live run happens before publishing, so install the CLI from the local build
+try {
+	env.SUBSTRATE_CLI_SPEC = await packCli(root, workspace, env)
+} catch (error) {
+	console.error(error.message)
 	process.exit(1)
 }
-env.SUBSTRATE_CLI_SPEC = `file:${join(workspace, `substrate-kit-cli-${cliVersion}.tgz`)}`
 
 const browser = await chromium.launch()
 const shots = process.env.SUBSTRATE_TEST_SHOTS
-
-function freePort() {
-	return new Promise((resolve) => {
-		const probe = createTcpServer()
-		probe.listen(0, "127.0.0.1", () => {
-			const { port } = probe.address()
-			probe.close(() => resolve(port))
-		})
-	})
-}
 
 // Serve the built app and load it, collecting anything the page throws
 // axe's serious and critical findings: missing labels, unreadable contrast,
@@ -117,6 +83,52 @@ async function accessibilityProblems(page, scheme) {
 			const where = violation.nodes.slice(0, 3).map((node) => node.target.join(" ")).join(" | ")
 			return `${scheme}: a11y ${violation.impact} ${violation.id} (${violation.nodes.length}): ${violation.help} at ${where}`
 		})
+}
+
+// Screenshots are identical run to run, so both allowances are tight. The
+// colour threshold has to see a surface move one step (#171717 to #262626),
+// which pixelmatch's default 0.1 ignores; the pixel allowance absorbs
+// antialiasing noise, about 200 pixels of a 1280x800 page. Baselines are
+// recorded on macOS; on another OS, update them before comparing.
+const BASELINES = join(root, "tests/visual")
+const COLOUR_THRESHOLD = 0.01
+const MAX_CHANGED_RATIO = 0.0002
+
+async function visualProblems(page, key) {
+	const shot = await page.screenshot({ animations: "disabled", caret: "hide" })
+	const baselinePath = join(BASELINES, `${key}.png`)
+	if (updateVisual) {
+		mkdirSync(BASELINES, { recursive: true })
+		writeFileSync(baselinePath, shot)
+		return []
+	}
+	if (!existsSync(baselinePath)) return [`${key}: no baseline screenshot, run npm run test:visual:update`]
+
+	const expected = PNG.sync.read(readFileSync(baselinePath))
+	const actual = PNG.sync.read(shot)
+	const { width, height } = expected
+	if (actual.width !== width || actual.height !== height) {
+		return [`${key}: screenshot is ${actual.width}x${actual.height}, baseline is ${width}x${height}`]
+	}
+	const diff = new PNG({ width, height })
+	const changed = pixelmatch(expected.data, actual.data, diff.data, width, height, { threshold: COLOUR_THRESHOLD })
+	if (changed <= width * height * MAX_CHANGED_RATIO) return []
+
+	const out = join(workspace, "visual")
+	mkdirSync(out, { recursive: true })
+	writeFileSync(join(out, `${key}.actual.png`), shot)
+	writeFileSync(join(out, `${key}.diff.png`), PNG.sync.write(diff))
+	return [`${key}: ${changed} pixels differ from tests/visual/${key}.png, see ${join(out, key)}.{actual,diff}.png`]
+}
+
+// Interaction states checked after a starter loads, in order, each with axe and
+// a screenshot: the components that only show once you do something
+const STATES = {
+	"canvas-2d": [
+		// The rectangle: selection handles and the properties panel
+		{ name: "selected", act: (page) => page.mouse.click(450, 150) },
+		{ name: "colour-picker", act: (page) => page.getByRole("button", { name: /^Fill/ }).click() },
+	],
 }
 
 async function smoke(cwd, name) {
@@ -152,6 +164,18 @@ async function smoke(cwd, name) {
 			if (dark !== (scheme === "dark")) problems.push(`${scheme}: page did not follow the system theme`)
 			problems.push(...(await accessibilityProblems(page, scheme)))
 			if (shots) await page.screenshot({ path: join(shots, `${name}-${scheme}.png`) })
+			problems.push(...(await visualProblems(page, `${name}-${scheme}`)))
+			for (const state of STATES[name] ?? []) {
+				try {
+					await state.act(page)
+				} catch (error) {
+					problems.push(`${scheme}: could not reach the ${state.name} state: ${error.message.split("\n")[0]}`)
+					break
+				}
+				await page.waitForTimeout(400)
+				problems.push(...(await accessibilityProblems(page, `${scheme} ${state.name}`)))
+				problems.push(...(await visualProblems(page, `${name}-${state.name}-${scheme}`)))
+			}
 			await context.close()
 		}
 	} finally {

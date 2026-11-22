@@ -169,6 +169,7 @@ function ColourPicker({
 					align="start"
 					sideOffset={8}
 					data-slot="colour-picker"
+					aria-label={triggerLabel ?? "Colour"}
 					className={cn(
 						"w-55 p-3 z-50",
 						"bg-popover text-popover-foreground",

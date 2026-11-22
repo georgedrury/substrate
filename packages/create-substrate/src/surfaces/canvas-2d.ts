@@ -37,7 +37,7 @@ import {
   LayerLockToggle,
 } from "@/components/substrate/layer-list"
 import { NumberInput } from "@/components/substrate/number-input"
-import { ColourPicker, ColourSwatch } from "@/components/substrate/colour-picker"
+import { ColourPicker } from "@/components/substrate/colour-picker"
 import { HistoryControls } from "@/components/substrate/history-controls"
 import {
   StatusBar,
@@ -342,18 +342,14 @@ function PropertiesPanel() {
           {/* One undo step per drag: snapshot when the picker is pressed */}
           <ColourPicker
             value={fill ? fill.color : "transparent"}
+            triggerLabel={"Fill, " + (fill ? fill.color : "none")}
             onStart={pushSnapshot}
             onChange={(color) =>
               updateElement(id, {
                 fill: { type: "solid", color, opacity: fill?.opacity ?? 1 },
               })
             }
-          >
-            <ColourSwatch
-              colour={fill ? fill.color : "transparent"}
-              className="cursor-pointer"
-            />
-          </ColourPicker>
+          />
           <span className="truncate font-mono text-[11px] text-muted-foreground">
             {fill ? fill.color : "No fill"}
           </span>
