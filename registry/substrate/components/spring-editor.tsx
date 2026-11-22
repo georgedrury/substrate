@@ -127,6 +127,7 @@ function SpringFields({ value, onChange, onStart }: SpringFieldsProps) {
 			<>
 				<SpringRow label="Duration">
 					<NumberSlider
+					aria-label="Duration"
 						value={value.visualDuration ?? DEFAULT_TIME_SPRING.visualDuration}
 						onChange={(next) => update("visualDuration", next)}
 						onStart={onStart}
@@ -138,6 +139,7 @@ function SpringFields({ value, onChange, onStart }: SpringFieldsProps) {
 				</SpringRow>
 				<SpringRow label="Bounce">
 					<NumberSlider
+					aria-label="Bounce"
 						value={value.bounce ?? DEFAULT_TIME_SPRING.bounce}
 						onChange={(next) => update("bounce", next)}
 						onStart={onStart}
@@ -163,6 +165,7 @@ function SpringFields({ value, onChange, onStart }: SpringFieldsProps) {
 		<>
 			<SpringRow label="Stiffness">
 				<NumberSlider
+					aria-label="Stiffness"
 					value={value.stiffness ?? DEFAULT_PHYSICS_SPRING.stiffness}
 					onChange={(next) => update("stiffness", next)}
 					onStart={onStart}
@@ -174,6 +177,7 @@ function SpringFields({ value, onChange, onStart }: SpringFieldsProps) {
 			</SpringRow>
 			<SpringRow label="Damping">
 				<NumberSlider
+					aria-label="Damping"
 					value={value.damping ?? DEFAULT_PHYSICS_SPRING.damping}
 					onChange={(next) => update("damping", next)}
 					onStart={onStart}
@@ -185,6 +189,7 @@ function SpringFields({ value, onChange, onStart }: SpringFieldsProps) {
 			</SpringRow>
 			<SpringRow label="Mass">
 				<NumberSlider
+					aria-label="Mass"
 					value={value.mass ?? DEFAULT_PHYSICS_SPRING.mass}
 					onChange={(next) => update("mass", next)}
 					onStart={onStart}

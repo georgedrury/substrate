@@ -53,7 +53,7 @@ function TreeItem({
 			className={cn(
 				"group/tree-item flex items-center h-7 px-2 gap-1 text-xs cursor-default select-none transition-colors",
 				"hover:bg-muted/50",
-				selected && "bg-accent/10 text-accent-foreground",
+				selected && "bg-accent text-accent-foreground",
 				hovered && !selected && "bg-muted/30",
 				className,
 			)}

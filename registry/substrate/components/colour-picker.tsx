@@ -135,6 +135,8 @@ type ColourPickerProps = {
 	/** Called once when a drag or edit begins. Useful for undo snapshots. */
 	onStart?: () => void
 	children?: React.ReactNode
+	/** Accessible name for the swatch button. Defaults to "Colour" and the value. */
+	triggerLabel?: string
 } & Omit<React.ComponentProps<"div">, "onChange">
 
 function ColourPicker({
@@ -142,13 +144,24 @@ function ColourPicker({
 	onChange,
 	onStart,
 	children,
+	triggerLabel,
 	className,
 	...props
 }: ColourPickerProps) {
 	return (
 		<PopoverPrimitive.Root>
 			<PopoverPrimitive.Trigger asChild>
-				{children ? <div>{children}</div> : <ColourSwatch colour={value} />}
+				{children ? (
+					<div>{children}</div>
+				) : (
+					<button
+						type="button"
+						aria-label={triggerLabel ?? `Colour ${value}`}
+						className="inline-flex shrink-0 rounded-md outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+					>
+						<ColourSwatch colour={value} />
+					</button>
+				)}
 			</PopoverPrimitive.Trigger>
 			<PopoverPrimitive.Portal>
 				<PopoverPrimitive.Content
@@ -156,6 +169,7 @@ function ColourPicker({
 					align="start"
 					sideOffset={8}
 					data-slot="colour-picker"
+					aria-label={triggerLabel ?? "Colour"}
 					className={cn(
 						"w-55 p-3 z-50",
 						"bg-popover text-popover-foreground",

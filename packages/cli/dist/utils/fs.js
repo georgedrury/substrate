@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync, writeFileSync, readdirSync, readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
 export function ensureDir(dir) {
     if (!existsSync(dir)) {
         mkdirSync(dir, { recursive: true });
@@ -39,7 +40,9 @@ export function listDirs(dir) {
         .map((d) => d.name);
 }
 export function resolveSkillsDir() {
-    const distDir = dirname(dirname(new URL(import.meta.url).pathname));
+    // fileURLToPath, not URL.pathname: the latter keeps spaces as %20, so a
+    // package under a folder with a space in its name found no skills
+    const distDir = dirname(dirname(fileURLToPath(import.meta.url)));
     const skillsDir = join(distDir, "skills");
     if (existsSync(skillsDir))
         return skillsDir;

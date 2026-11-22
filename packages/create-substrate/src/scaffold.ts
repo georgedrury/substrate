@@ -415,7 +415,8 @@ function globalsCss(config: typeof surfaces[SurfaceType]): string {
   --secondary: oklch(0.97 0 0);
   --secondary-foreground: oklch(0.205 0 0);
   --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
+  /* 0.53, not 0.556: muted text must stay above 4.5:1 on --muted and --canvas (0.97) */
+  --muted-foreground: oklch(0.53 0 0);
   --accent: oklch(0.97 0 0);
   --accent-foreground: oklch(0.205 0 0);
   --destructive: oklch(0.577 0.245 27.325);
@@ -425,7 +426,7 @@ function globalsCss(config: typeof surfaces[SurfaceType]): string {
   --radius: 0.625rem;
   /* Substrate */
   --canvas: oklch(0.97 0 0);
-  --canvas-foreground: oklch(0.556 0 0);
+  --canvas-foreground: oklch(0.53 0 0);
   --panel: oklch(1 0 0);
   --panel-foreground: oklch(0.145 0 0);${extra}
 }

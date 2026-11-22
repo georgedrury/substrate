@@ -1,6 +1,6 @@
 import { spawnSync } from "node:child_process"
 import { log } from "../utils/logger.js"
-import { docsUrl } from "../utils/docs.js"
+import { docsUrl, findDocsPage, readableDocs } from "../utils/docs.js"
 import { loadRegistry, matchesQuery, type Registry, type RegistryItem } from "../registry.js"
 
 function formatComponent(item: RegistryItem): void {
@@ -44,6 +44,13 @@ function formatComponent(item: RegistryItem): void {
 			console.log(`    ${key}`)
 			console.log(`      ${value}`)
 		}
+	}
+
+	// The full page: usage, props and behaviour, which the summary above lacks
+	const page = findDocsPage(item.name)
+	if (page) {
+		console.log()
+		console.log(readableDocs(page.content))
 	}
 
 	console.log()

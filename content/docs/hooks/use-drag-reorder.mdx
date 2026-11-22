@@ -34,11 +34,56 @@ function SortableList() {
 }
 ```
 
+### With a layer list
+
+Layer lists show the topmost element first, so reverse the document order going in and coming out. Call `pushSnapshot()` before `setElementOrder` so the reorder is one undo step.
+
+```tsx
+import { useDragReorder } from "@/hooks/substrate/use-drag-reorder"
+import { useDocumentStore } from "@/stores/substrate/document-store"
+import { LayerList, LayerItem, LayerName } from "@/components/substrate/layer-list"
+
+function Layers() {
+  const elements = useDocumentStore((s) => s.elements)
+  const elementOrder = useDocumentStore((s) => s.elementOrder)
+  const selectedIds = useDocumentStore((s) => s.selectedIds)
+  const select = useDocumentStore((s) => s.select)
+  const pushSnapshot = useDocumentStore((s) => s.pushSnapshot)
+  const setElementOrder = useDocumentStore((s) => s.setElementOrder)
+
+  const layers = [...elementOrder].reverse()
+  const { getDragItemProps } = useDragReorder({
+    items: layers,
+    onReorder: (next) => {
+      pushSnapshot()
+      setElementOrder([...next].reverse())
+    },
+  })
+
+  return (
+    <LayerList>
+      {layers.map((id, index) => (
+        <LayerItem
+          key={id}
+          selected={selectedIds.has(id)}
+          onClick={() => select([id])}
+          {...getDragItemProps(index)}
+        >
+          <LayerName>{elements[id].name}</LayerName>
+        </LayerItem>
+      ))}
+    </LayerList>
+  )
+}
+```
+
 ## How it works
 
-The hook uses pointer capture to track drag movement without relying on the HTML drag-and-drop API. It calculates drop position from the vertical distance moved divided by item height, giving smooth index-based reordering. A configurable threshold (default 3px) prevents accidental drags from firing on normal clicks.
+A drag starts after the pointer moves past the threshold (default 3px), so a plain click still selects the row. Movement is tracked on `window`, which keeps working when the pointer leaves the list. The drop position is the vertical distance moved divided by the row height.
 
-The `getDragItemProps` function returns `onPointerDown`, inline `style` for opacity and CSS transforms, and a `data-dragging` attribute – so non-dragged items visually shift out of the way while the dragged item becomes translucent.
+Drags never start on buttons, inputs, links or anything marked `data-no-drag`, so visibility toggles and inline rename keep working inside a row. After a drag, the click that would follow on release is swallowed, so dropping a row doesn't also select it.
+
+`getDragItemProps` returns `onPointerDown`, an inline `style` (the dragged row turns translucent and the others shift out of the way) and a `data-dragging` attribute.
 
 ## API
 

@@ -32,6 +32,7 @@ function NumberSlider({
 	suffix,
 	disabled,
 	className,
+	"aria-label": ariaLabel,
 	...props
 }: NumberSliderProps) {
 	// Radix has no gesture-start event, so the first change after a commit marks the start
@@ -82,6 +83,8 @@ function NumberSlider({
 				shiftStep={shiftStep}
 				precision={precision}
 				label={label}
+				// Name the input after the row when there's no visible label of its own
+				aria-label={ariaLabel ?? label}
 				suffix={suffix}
 				disabled={disabled}
 				className="w-18"

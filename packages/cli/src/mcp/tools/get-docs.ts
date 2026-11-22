@@ -1,5 +1,5 @@
 import type { Registry } from "../../registry.js"
-import { findDocsPage } from "../../utils/docs.js"
+import { findDocsPage, readableDocs } from "../../utils/docs.js"
 
 export async function handleGetDocs(registry: Registry, args: { name: string }) {
 	const name = args.name.toLowerCase()
@@ -21,6 +21,6 @@ export async function handleGetDocs(registry: Registry, args: { name: string }) 
 	}
 
 	return {
-		content: [{ type: "text" as const, text: `Source: ${page.url}\n\n${page.content}` }],
+		content: [{ type: "text" as const, text: `Source: ${page.url}\n\n${readableDocs(page.content)}` }],
 	}
 }

@@ -224,6 +224,7 @@ function ControlsField({ panelId, control, values }: ControlsFieldProps) {
 			return (
 				<ControlsRow label={control.label} {...shortcutProps}>
 					<NumberSlider
+						aria-label={control.label}
 						value={typeof value === "number" ? value : 0}
 						onChange={update}
 						min={control.min}
@@ -253,7 +254,7 @@ function ControlsField({ panelId, control, values }: ControlsFieldProps) {
 						value={typeof value === "string" ? value : ""}
 						onValueChange={update}
 					>
-						<SelectTrigger>
+						<SelectTrigger aria-label={control.label}>
 							<SelectValue />
 						</SelectTrigger>
 						<SelectContent>
@@ -277,7 +278,7 @@ function ControlsField({ panelId, control, values }: ControlsFieldProps) {
 			const colour = typeof value === "string" ? value : "#000000"
 			return (
 				<ControlsRow label={control.label}>
-					<ColourPicker value={colour} onChange={update} />
+					<ColourPicker value={colour} onChange={update} triggerLabel={`${control.label}, ${colour}`} />
 					<span className="text-[11px] font-mono text-muted-foreground truncate">
 						{colour}
 					</span>
@@ -290,6 +291,7 @@ function ControlsField({ panelId, control, values }: ControlsFieldProps) {
 				<div data-slot="controls-text" className="space-y-1 py-1">
 					<ActionLabel className="w-auto">{control.label}</ActionLabel>
 					<TextArea
+						aria-label={control.label}
 						value={typeof value === "string" ? value : ""}
 						onChange={(event) => update(event.target.value)}
 						placeholder={control.placeholder}
@@ -466,7 +468,7 @@ function ControlsVersions({ panelId, panelName }: ControlsVersionsProps) {
 		<Popover open={open} onOpenChange={setOpen}>
 			<PopoverTrigger
 				data-slot="controls-versions"
-				aria-label={`${panelName} versions`}
+				aria-label={`${activeName}, ${panelName} versions`}
 				className={cn(
 					"flex h-6 min-w-0 items-center gap-0.5 rounded px-1.5 text-xs text-muted-foreground transition-colors",
 					"hover:bg-accent hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50",
@@ -763,6 +765,7 @@ function ControlsTransition({
 			{value.type === "easing" ? (
 				<ControlsRow label="Duration">
 					<NumberSlider
+						aria-label="Duration"
 						value={value.duration}
 						onChange={(duration) => onChange({ ...value, duration })}
 						min={0.1}
