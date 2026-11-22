@@ -435,6 +435,8 @@ export function useCanvasInteraction(
               pushSnapshot()
               addElement(element)
               select([element.id])
+              // New text goes straight into editing, with its placeholder selected
+              if (element.type === "text") useDocumentStore.getState().setEditingText(element.id)
             }
           } else {
             const bounds = normalizeBounds(drag.startWorld, worldPoint)
@@ -444,6 +446,8 @@ export function useCanvasInteraction(
               pushSnapshot()
               addElement(element)
               select([element.id])
+              // New text goes straight into editing, with its placeholder selected
+              if (element.type === "text") useDocumentStore.getState().setEditingText(element.id)
             }
           }
           setTool("select")
@@ -482,7 +486,12 @@ export function useCanvasInteraction(
       const rect = e.currentTarget.getBoundingClientRect()
       const hitId = getElementAtScreenPoint({ x: e.clientX - rect.left, y: e.clientY - rect.top })
       if (!hitId) return
-      const { groups, selectedIds: current } = useDocumentStore.getState()
+      const { groups, selectedIds: current, setEditingText } = useDocumentStore.getState()
+      // A double-click on text that is already the selection edits it
+      if (elements[hitId]?.type === "text" && current.size === 1 && current.has(hitId)) {
+        setEditingText(hitId)
+        return
+      }
       const target = selectionTarget(hitId, current, groups, { deep: true })
       select(leavesOf(target, groups).filter((id) => elements[id]))
       markDirty()

@@ -185,6 +185,7 @@ Core geometry functions.
 | `selectionBounds(items)` | The upright box around several boxes, each with its own `rotation` |
 | `scaleBoxWithin(box, rotation, from, to)` | Where a box goes when the selection box around it is resized from `from` to `to` |
 | `rotateBoxAbout(box, rotation, pivot, delta)` | Turn a box about a pivot: returns its new `x`, `y` and `rotation` |
+| `placeInRotatedFrame(box, rotation, next)` | Resize or move a rotated box in its own coordinates (e.g. grow it from its top-left corner) and get where it sits in the world |
 | `rotatedCorners(bounds, rotation)` / `rotatedBounds(bounds, rotation)` | The corners of a rotated box, and the axis-aligned box that contains it (for marquee, fit and alignment) |
 | `handlePosition(handle, bounds, rotation)` | Where a resize handle, or `"rotate"`, sits on a rotated box |
 | `resizeBounds(start, handle, delta, rotation)` | Resize by dragging a handle. The opposite handle stays fixed, also when rotated |

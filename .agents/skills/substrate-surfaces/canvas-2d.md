@@ -177,7 +177,7 @@ Groups are stored apart from elements, in the store's `groups` (`Record<string, 
 ## Current limits
 
 - **Rotation and resizing** work on one element or several. One element gets its own box, which turns with it; resizing a rotated shape keeps the opposite corner fixed. Several selected elements share one upright box: resizing it scales their positions and sizes, and the rotate handle turns them about its centre (the readout shows the turn). A rotated shape in a multi-selection keeps its angle when the box is stretched unevenly, so it stretches along its own axes rather than skewing. Text is resized as a box; the font size doesn't change
-- **Text:** a click with the text tool makes a 160×32 note. Text is edited through a properties panel (`textStyle.content`); there is no on-canvas editing.
+- **Text** is edited on the canvas (`CanvasTextEditor`, mounted by `DesignCanvas`): the text tool goes straight into editing with the placeholder selected, a double-click on a selected text or Enter edits it, and Escape, ⌘Enter or clicking away commits. The commit is one undo step and fits the box to the text (growing to the left for centred and right-aligned text); committing empty text deletes the element. Text doesn't wrap: each line is as long as you type it. While editing, the store's `editingTextId` is set and the canvas leaves that text to the textarea
 - **Hidden and locked layers** (`visible: false`, `locked: true`) are skipped by hit-testing, so they can't be selected on the canvas.
 
 ## Extending the canvas

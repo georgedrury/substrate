@@ -297,3 +297,16 @@ export function rotateBoxAbout(
     rotation: normalizeAngle(rotation + delta),
   }
 }
+
+/**
+ * Change a rotated box's size or position while keeping its rotated frame.
+ * `next` is the new box in the old box's own unrotated coordinates (for
+ * example, the same top-left corner with a larger width); the result is where
+ * it sits in the world once rotated about the old centre. With no rotation
+ * this is `next`.
+ */
+export function placeInRotatedFrame(box: Bounds, rotation: number, next: Bounds): Bounds {
+  if (rotation === 0) return next
+  const centre = rotatePoint(boundsCenter(next), boundsCenter(box), rotation)
+  return { x: centre.x - next.width / 2, y: centre.y - next.height / 2, width: next.width, height: next.height }
+}

@@ -64,6 +64,17 @@ export function useKeyboardShortcuts() {
         return
       }
 
+      // Enter edits a selected text element on the canvas
+      if (e.key === "Enter" && !meta && !e.shiftKey && !e.altKey && selectedIds.size === 1) {
+        const { elements, setEditingText } = useDocumentStore.getState()
+        const id = [...selectedIds][0]
+        if (elements[id]?.type === "text") {
+          e.preventDefault()
+          setEditingText(id)
+          return
+        }
+      }
+
       // ⌘G groups the selection and ⇧⌘G ungroups it
       if (meta && e.key.toLowerCase() === "g") {
         if (selectedIds.size === 0) return

@@ -71,6 +71,8 @@ interface DocumentState extends DocumentSnapshot {
   // Selection
   selectedIds: Set<string>
   hoveredId: string | null
+  /** The text element being edited on the canvas, if any. View state: not part of undo */
+  editingTextId: string | null
 
   // History
   past: HistoryEntry[]
@@ -123,6 +125,8 @@ interface DocumentState extends DocumentSnapshot {
   deselectAll: () => void
   toggleSelection: (id: string) => void
   setHovered: (id: string | null) => void
+  /** Start editing a text element on the canvas (it becomes the selection), or pass null to stop */
+  setEditingText: (id: string | null) => void
 
   // History actions
   pushSnapshot: () => void
@@ -149,7 +153,7 @@ function takeSnapshot(state: DocumentState): HistoryEntry {
 function applyHistoryEntry(
   entry: HistoryEntry,
   state: DocumentState,
-): Pick<DocumentState, "elements" | "elementOrder" | "groups" | "selectedIds" | "hoveredId"> {
+): Pick<DocumentState, "elements" | "elementOrder" | "groups" | "selectedIds" | "hoveredId" | "editingTextId"> {
   const selectedIds = new Set([...state.selectedIds].filter((id) => entry.elements[id]))
   return {
     elements: entry.elements,
@@ -157,6 +161,7 @@ function applyHistoryEntry(
     groups: entry.groups,
     selectedIds: selectedIds.size === state.selectedIds.size ? state.selectedIds : selectedIds,
     hoveredId: state.hoveredId && entry.elements[state.hoveredId] ? state.hoveredId : null,
+    editingTextId: state.editingTextId && entry.elements[state.editingTextId] ? state.editingTextId : null,
   }
 }
 
@@ -170,6 +175,7 @@ export const useDocumentStore = create<DocumentState>()((set, get) => ({
 
   selectedIds: new Set<string>(),
   hoveredId: null,
+  editingTextId: null,
 
   past: [],
   future: [],
@@ -204,6 +210,7 @@ export const useDocumentStore = create<DocumentState>()((set, get) => ({
         elementOrder: s.elementOrder.filter((id) => !idSet.has(id)),
         // Groups lose the deleted elements, and dissolve once fewer than two children are left
         groups: pruneGroups(s.groups, (id) => id in elements),
+        editingTextId: s.editingTextId && idSet.has(s.editingTextId) ? null : s.editingTextId,
       }
     }),
 
@@ -363,6 +370,13 @@ export const useDocumentStore = create<DocumentState>()((set, get) => ({
     set((s) => {
       if (s.hoveredId === id) return s
       return { hoveredId: id }
+    }),
+
+  setEditingText: (id) =>
+    set((s) => {
+      if (id === null) return s.editingTextId === null ? s : { editingTextId: null }
+      if (s.elements[id]?.type !== "text") return s
+      return { editingTextId: id, selectedIds: new Set([id]) }
     }),
 
   // ── History actions ──

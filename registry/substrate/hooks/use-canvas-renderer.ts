@@ -43,6 +43,7 @@ export function useCanvasRenderer(
 	const showGrid = useDocumentStore((s) => s.showGrid)
 	const selectedIds = useDocumentStore((s) => s.selectedIds)
 	const groups = useDocumentStore((s) => s.groups)
+	const editingTextId = useDocumentStore((s) => s.editingTextId)
 	const activeTool = useToolStore((s) => s.activeTool)
 	const dirtyRef = useRef(true)
 	const dragStateRef = useRef<DragState>({
@@ -62,7 +63,7 @@ export function useCanvasRenderer(
 	// Mark dirty when state changes
 	useEffect(() => {
 		dirtyRef.current = true
-	}, [elements, elementOrder, camera, showGrid, selectedIds, groups])
+	}, [elements, elementOrder, camera, showGrid, selectedIds, groups, editingTextId])
 
 	// Handle resize
 	useEffect(() => {
@@ -142,7 +143,8 @@ export function useCanvasRenderer(
 			// Elements
 			for (const id of elementOrder) {
 				const el = elements[id]
-				if (el) renderElement(ctx, el)
+				// Text being edited is shown by the editor's textarea instead
+				if (el && id !== editingTextId) renderElement(ctx, el)
 			}
 
 			// Creation preview (in world space)
@@ -180,7 +182,7 @@ export function useCanvasRenderer(
 					if (box) renderSelectionBox(ctx, toScreenBounds(box), camera.zoom, 0)
 				}
 			}
-			if (selected.length === 1) {
+			if (selected.length === 1 && selected[0].id !== editingTextId) {
 				const el = selected[0]
 				renderResizeHandles(ctx, toScreenBounds(el), camera.zoom, el.rotation)
 				renderRotateHandle(ctx, toScreenBounds(el), camera.zoom, el.rotation)
@@ -228,6 +230,7 @@ export function useCanvasRenderer(
 		showGrid,
 		selectedIds,
 		groups,
+		editingTextId,
 		activeTool,
 	])
 

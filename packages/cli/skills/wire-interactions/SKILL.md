@@ -58,7 +58,7 @@ Keyboard events (DOM)
 6. Middle button or hand tool: start "panning" drag
 ```
 
-A double-click (`onDoubleClick` from `useCanvasInteraction`, wired by `DesignCanvas`) selects `selectionTarget(hitId, selectedIds, groups, { deep: true })`: one level further into a group. The marquee widens its hits the same way, so it never selects part of a group.
+A double-click (`onDoubleClick` from `useCanvasInteraction`, wired by `DesignCanvas`) on a text element that is already the only selection starts editing it (`setEditingText(id)` in the store). Otherwise it selects `selectionTarget(hitId, selectedIds, groups, { deep: true })`: one level further into a group. The marquee widens its hits the same way, so it never selects part of a group.
 
 ### Pointer move logic
 
@@ -166,6 +166,8 @@ if (meta && e.key.toLowerCase() === "k") {
 ```
 
 When ⌥ is part of the shortcut, match `e.code` (`"BracketRight"`), not `e.key`: on a Mac, ⌥ changes the character, so ⌥⌘] arrives as `e.key === "‘"`. The built-in stacking shortcuts (⌘], ⌘[, ⌥⌘], ⌥⌘[) do this and call the store's `arrange`.
+
+Enter with one text element selected also starts editing it. While a text is being edited, its textarea has focus, so `useKeyboardShortcuts` and the clipboard leave every key to it.
 
 Shortcuts for app-level actions that aren't canvas editing, like export (⇧⌘E with `useCanvasExport`), belong in your editor with `createKeyboardShortcuts`, not in `useKeyboardShortcuts`. Check the key isn't already taken by the canvas first, or both handlers run.
 

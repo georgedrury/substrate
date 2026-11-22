@@ -5,6 +5,7 @@ import { useCanvasRenderer } from "@/hooks/substrate/use-canvas-renderer"
 import { useCanvasInteraction } from "@/hooks/substrate/use-canvas-interaction"
 import { useKeyboardShortcuts } from "@/hooks/substrate/use-keyboard-shortcuts"
 import { useCanvasClipboard } from "@/hooks/substrate/use-canvas-clipboard"
+import { CanvasTextEditor } from "@/components/substrate/text-editor"
 import { useToolStore } from "@/stores/substrate/tool-store"
 import { useDocumentStore } from "@/stores/substrate/document-store"
 import type { Handle } from "@/lib/substrate/types"
@@ -77,6 +78,7 @@ export function DesignCanvas() {
 				onPointerUp={onPointerUp}
 				onDoubleClick={onDoubleClick}
 			/>
+			<CanvasTextEditor />
 		</div>
 	)
 }

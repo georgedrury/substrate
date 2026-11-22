@@ -293,6 +293,36 @@
       ]
     },
     {
+      "name": "canvas-text-editor",
+      "type": "registry:component",
+      "title": "Canvas Text Editor",
+      "description": "Edit design canvas text in place: a textarea over the text that matches its font, zoom and rotation, committed as one undo step.",
+      "author": "George Drury <info@georgedrury.co.uk>",
+      "categories": [
+        "substrate",
+        "canvas"
+      ],
+      "registryDependencies": [
+        "https://substrate.georgedrury.co.uk/r/document-store",
+        "https://substrate.georgedrury.co.uk/r/math",
+        "https://substrate.georgedrury.co.uk/r/types"
+      ],
+      "meta": {
+        "lineage": [
+          {
+            "name": "Substrate"
+          }
+        ]
+      },
+      "files": [
+        {
+          "path": "registry/substrate/canvas/text-editor.tsx",
+          "type": "registry:component",
+          "target": "components/substrate/text-editor.tsx"
+        }
+      ]
+    },
+    {
       "name": "hit-test",
       "type": "registry:lib",
       "title": "Hit Test",
@@ -596,7 +626,8 @@
         "https://substrate.georgedrury.co.uk/r/use-keyboard-shortcuts",
         "https://substrate.georgedrury.co.uk/r/document-store",
         "https://substrate.georgedrury.co.uk/r/types",
-        "https://substrate.georgedrury.co.uk/r/use-canvas-clipboard"
+        "https://substrate.georgedrury.co.uk/r/use-canvas-clipboard",
+        "https://substrate.georgedrury.co.uk/r/canvas-text-editor"
       ],
       "cssVars": {
         "theme": {

@@ -8,6 +8,7 @@ import {
 	handlePosition,
 	normalizeAngle,
 	resizeBounds,
+	placeInRotatedFrame,
 	rotateBoxAbout,
 	rotatePoint,
 	rotatedBounds,
@@ -255,6 +256,19 @@ expect(sorted(Object.keys(groupsWithin(nested, ["a", "b"]))) === "G1", "a clipbo
 
 expect(gatherOrder(["a", "x", "b", "y"], ["a", "b"]).join("") === "xaby", "grouping gathers members at the topmost one's place")
 expect(gatherOrder(["a", "b"], ["a", "b"]).join("") === "ab", "members already together stay put")
+
+// Growing a rotated box from its own corner
+for (let i = 0; i < 500; i++) {
+	const box = { x: random(-100, 100), y: random(-100, 100), width: random(10, 200), height: random(10, 100) }
+	const rotation = random(-180, 180)
+	const grown = { x: box.x, y: box.y, width: box.width + random(0, 100), height: box.height + random(-5, 60) }
+	const placed = placeInRotatedFrame(box, rotation, grown)
+	const before = rotatedCorners(box, rotation)[0]
+	const after = rotatedCorners(placed, rotation)[0]
+	expect(near(before.x, after.x) && near(before.y, after.y), "the rotated top-left corner stays put when a box grows")
+}
+const upright = { x: 5, y: 6, width: 70, height: 8 }
+expect(placeInRotatedFrame({ x: 5, y: 6, width: 10, height: 8 }, 0, upright) === upright, "with no rotation the new box is used as it is")
 
 // Angle readout
 expect(formatAngle(0) === "0°", "zero reads 0°")
