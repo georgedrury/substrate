@@ -240,8 +240,8 @@ export default function App() {
   }, [size, pixels, cellSize, colour])
 
   // Shortcuts read the latest state through a ref, so they register once
-  const latest = useRef({ sprite, history, tool })
-  latest.current = { sprite, history, tool }
+  const latest = useRef({ sprite, history })
+  latest.current = { sprite, history }
 
   // Every edit that should be undoable goes through here
   const commit = (next: Sprite) => {
@@ -316,7 +316,6 @@ export default function App() {
         { key: "0", ctrl: true, handler: () => setCellSize(fitCellSize()) },
       ]),
     // Handlers read state through latest, so this registers once
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [],
   )
 

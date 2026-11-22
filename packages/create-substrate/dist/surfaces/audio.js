@@ -194,7 +194,6 @@ export default function App() {
       disposeShortcuts()
     }
     // Handlers read state through live and refs, so this registers once
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   // Pointer playing: press a key, then slide across others like a glissando

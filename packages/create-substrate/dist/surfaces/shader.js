@@ -263,7 +263,6 @@ export default function App() {
         { key: "e", ctrl: true, handler: exportPng, ignoreInputs: false },
       ]),
     // exportPng reads refs and the preset name only for the file name
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [preset],
   )
 
