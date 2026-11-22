@@ -11,11 +11,14 @@ import { cn } from "@/lib/utils"
 type CommandPaletteProps = {
 	open?: boolean
 	onOpenChange?: (open: boolean) => void
+	/** Read by screen readers when the palette opens */
+	label?: string
 } & React.ComponentProps<"div">
 
 function CommandPalette({
 	open: controlledOpen,
 	onOpenChange: controlledOnOpenChange,
+	label = "Command palette",
 	className,
 	children,
 	...props
@@ -53,8 +56,10 @@ function CommandPalette({
 						"data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
 						className,
 					)}
+					aria-describedby={undefined}
 					{...props}
 				>
+					<DialogPrimitive.Title className="sr-only">{label}</DialogPrimitive.Title>
 					<CommandPrimitive
 						className="flex flex-col"
 						loop
