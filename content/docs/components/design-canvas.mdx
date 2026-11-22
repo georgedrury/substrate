@@ -32,6 +32,18 @@ export default function Editor() {
 - Keyboard shortcuts for tool switching, undo/redo, delete, and zoom
 - Cursor changes based on active tool
 
+## Props
+
+| Prop    | Type         | Default   | Description |
+| ------- | ------------ | --------- | ----------- |
+| `tools` | `ToolType[]` | all tools | Tools your toolbar offers. Only their keys switch tools (V, H, R, O, L, T, F), so a toolbar without line or frame has no hidden L or F. |
+
+```tsx
+const TOOLS: ToolType[] = ["select", "hand", "rectangle", "ellipse", "text"]
+
+<DesignCanvas tools={TOOLS} />
+```
+
 ## Theme variables
 
 | Variable              | Tailwind class           | Fallback             | Description              |

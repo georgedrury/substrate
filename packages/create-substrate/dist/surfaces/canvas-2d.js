@@ -82,6 +82,9 @@ const SHAPE_TOOLS: ToolDefinition[] = [
 ]
 
 const TOOLS = [...POINTER_TOOLS, ...SHAPE_TOOLS]
+// The canvas only answers the keys of tools listed here, so removing a tool
+// from the toolbar removes its shortcut too
+const TOOL_VALUES = TOOLS.map((tool) => tool.value)
 
 const ACTION_BUTTON =
   "inline-flex h-7 min-w-7 items-center justify-center rounded-sm px-2 outline-none transition-[color,background-color,box-shadow,transform] active:scale-[0.96] hover:bg-muted hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 data-active:bg-accent data-active:text-accent-foreground"
@@ -400,7 +403,7 @@ export default function App() {
       <div className="flex flex-1 overflow-hidden">
         <LayersPanel />
         <div className="relative min-w-0 flex-1">
-          <DesignCanvas />
+          <DesignCanvas tools={TOOL_VALUES} />
         </div>
         <PropertiesPanel />
       </div>

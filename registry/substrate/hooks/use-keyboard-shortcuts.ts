@@ -4,8 +4,29 @@ import { useEffect, useRef, useCallback } from "react"
 import { useDocumentStore } from "@/stores/substrate/document-store"
 import { useToolStore } from "@/stores/substrate/tool-store"
 import { useCanvasTransform } from "./use-canvas-transform"
+import type { ToolType } from "@/lib/substrate/types"
 
-export function useKeyboardShortcuts() {
+const TOOL_KEYS: Record<string, ToolType> = {
+  v: "select",
+  h: "hand",
+  r: "rectangle",
+  o: "ellipse",
+  l: "line",
+  t: "text",
+  f: "frame",
+}
+
+const ALL_TOOLS = Object.values(TOOL_KEYS)
+
+export interface KeyboardShortcutOptions {
+  /**
+   * Tools the app offers. Only their keys switch tools, so a toolbar without
+   * line or frame doesn't get a hidden L or F. Defaults to every tool.
+   */
+  tools?: readonly ToolType[]
+}
+
+export function useKeyboardShortcuts({ tools = ALL_TOOLS }: KeyboardShortcutOptions = {}) {
   const elementOrder = useDocumentStore((s) => s.elementOrder)
   const selectedIds = useDocumentStore((s) => s.selectedIds)
   const duplicateElements = useDocumentStore((s) => s.duplicateElements)
@@ -22,6 +43,12 @@ export function useKeyboardShortcuts() {
 
   const { zoomIn, zoomOut, resetZoom } = useCanvasTransform()
   const spaceHeldRef = useRef(false)
+  // Read through a ref: an inline array is new every render and would
+  // otherwise re-attach the listeners each time
+  const toolsRef = useRef(tools)
+  useEffect(() => {
+    toolsRef.current = tools
+  })
 
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
@@ -40,14 +67,10 @@ export function useKeyboardShortcuts() {
       }
 
       if (!meta && !e.shiftKey && !e.altKey) {
-        switch (e.key.toLowerCase()) {
-          case "v": setTool("select"); return
-          case "h": setTool("hand"); return
-          case "r": setTool("rectangle"); return
-          case "o": setTool("ellipse"); return
-          case "l": setTool("line"); return
-          case "t": setTool("text"); return
-          case "f": setTool("frame"); return
+        const tool = TOOL_KEYS[e.key.toLowerCase()]
+        if (tool && toolsRef.current.includes(tool)) {
+          setTool(tool)
+          return
         }
       }
 

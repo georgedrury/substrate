@@ -83,6 +83,10 @@ The default tool set for a 2D canvas:
 | Text      | Place text elements           | T        |
 | Frame     | Draw frame containers         | F        |
 
+`DesignCanvas` handles these keys itself. If your toolbar drops a tool, pass the tools you keep, `<DesignCanvas tools={["select", "hand", "rectangle", "ellipse", "text"]} />`, so its key stops working too. Don't edit `use-keyboard-shortcuts` for this.
+
+For drag-to-reorder in the layers list, run `npx substrate-kit docs use-drag-reorder`: it has a layer list example with the document store and undo.
+
 ### Panels
 
 See the `composing-panels` skill for full details. In summary:

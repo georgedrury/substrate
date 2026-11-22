@@ -6,7 +6,7 @@ import { useCanvasInteraction } from "@/hooks/substrate/use-canvas-interaction"
 import { useKeyboardShortcuts } from "@/hooks/substrate/use-keyboard-shortcuts"
 import { useToolStore } from "@/stores/substrate/tool-store"
 import { useDocumentStore } from "@/stores/substrate/document-store"
-import type { Handle } from "@/lib/substrate/types"
+import type { Handle, ToolType } from "@/lib/substrate/types"
 
 const CURSOR_MAP: Record<string, string> = {
 	select: "default",
@@ -36,7 +36,12 @@ function handleCursor(handle: Handle, rotation: number): string {
 	return RESIZE_CURSORS[Math.round(angle / 45) % 4]
 }
 
-export function DesignCanvas() {
+export interface DesignCanvasProps {
+	/** Tools your toolbar offers. Only their keys switch tools. Defaults to all. */
+	tools?: readonly ToolType[]
+}
+
+export function DesignCanvas({ tools }: DesignCanvasProps = {}) {
 	const canvasRef = useRef<HTMLCanvasElement>(null)
 	const containerRef = useRef<HTMLDivElement>(null)
 	const activeTool = useToolStore((s) => s.activeTool)
@@ -49,7 +54,7 @@ export function DesignCanvas() {
 		return s.elements[[...s.selectedIds][0]]?.rotation ?? 0
 	})
 
-	useKeyboardShortcuts()
+	useKeyboardShortcuts({ tools })
 
 	// React attaches wheel listeners as passive, so preventDefault() there
 	// can't stop the browser's own pinch-zoom or page scroll. Attach natively.

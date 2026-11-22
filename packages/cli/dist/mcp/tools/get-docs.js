@@ -1,4 +1,4 @@
-import { findDocsPage } from "../../utils/docs.js";
+import { findDocsPage, readableDocs } from "../../utils/docs.js";
 export async function handleGetDocs(registry, args) {
     const name = args.name.toLowerCase();
     const page = findDocsPage(name);
@@ -17,7 +17,7 @@ export async function handleGetDocs(registry, args) {
         };
     }
     return {
-        content: [{ type: "text", text: `Source: ${page.url}\n\n${page.content}` }],
+        content: [{ type: "text", text: `Source: ${page.url}\n\n${readableDocs(page.content)}` }],
     };
 }
 //# sourceMappingURL=get-docs.js.map

@@ -21,6 +21,16 @@ export function findDocsPage(name) {
     }
     return null;
 }
+// The page as an agent should read it: no frontmatter, no install section
+// (add covers that) and no live previews, which only render on the site
+export function readableDocs(content) {
+    return content
+        .replace(/^---\n[\s\S]*?\n---\n/, "")
+        .replace(/^## Install\n[\s\S]*?(?=^## )/m, "")
+        .replace(/^<ComponentPreview[^\n]*\/>\n?/gm, "")
+        .replace(/\n{3,}/g, "\n\n")
+        .trim();
+}
 // Hooks and utilities live under their own sections of the docs site
 export function docsUrl(name) {
     return findDocsPage(name)?.url ?? `${SITE_URL}/docs/components/${name}`;
