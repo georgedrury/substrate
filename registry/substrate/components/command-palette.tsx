@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { createContext, useContext, useEffect, useState } from "react"
 import { Command as CommandPrimitive } from "cmdk"
 import { Dialog as DialogPrimitive } from "radix-ui"
 import { RiSearchLine } from "@remixicon/react"
@@ -8,14 +8,20 @@ import { cn } from "@/lib/utils"
 
 // ── CommandPalette ──
 
+// Lets an item close the palette once it has run
+const CommandPaletteContext = createContext<{ close: () => void } | null>(null)
+
 type CommandPaletteProps = {
 	open?: boolean
 	onOpenChange?: (open: boolean) => void
+	/** Read by screen readers when the palette opens */
+	label?: string
 } & React.ComponentProps<"div">
 
 function CommandPalette({
 	open: controlledOpen,
 	onOpenChange: controlledOnOpenChange,
+	label = "Command palette",
 	className,
 	children,
 	...props
@@ -53,14 +59,18 @@ function CommandPalette({
 						"data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
 						className,
 					)}
+					aria-describedby={undefined}
 					{...props}
 				>
-					<CommandPrimitive
-						className="flex flex-col"
-						loop
-					>
-						{children}
-					</CommandPrimitive>
+					<DialogPrimitive.Title className="sr-only">{label}</DialogPrimitive.Title>
+					<CommandPaletteContext.Provider value={{ close: () => onOpenChange(false) }}>
+						<CommandPrimitive
+							className="flex flex-col"
+							loop
+						>
+							{children}
+						</CommandPrimitive>
+					</CommandPaletteContext.Provider>
 				</DialogPrimitive.Content>
 			</DialogPrimitive.Portal>
 		</DialogPrimitive.Root>
@@ -142,13 +152,25 @@ function CommandGroup({
 
 // ── CommandItem ──
 
+type CommandItemProps = React.ComponentProps<typeof CommandPrimitive.Item> & {
+	/** Leave the palette open after this item runs, e.g. for a toggle. Default false */
+	keepOpen?: boolean
+}
+
 function CommandItem({
 	className,
+	onSelect,
+	keepOpen = false,
 	...props
-}: React.ComponentProps<typeof CommandPrimitive.Item>) {
+}: CommandItemProps) {
+	const palette = useContext(CommandPaletteContext)
 	return (
 		<CommandPrimitive.Item
 			data-slot="command-item"
+			onSelect={(value) => {
+				onSelect?.(value)
+				if (!keepOpen) palette?.close()
+			}}
 			className={cn(
 				"relative flex min-h-8 cursor-default items-center gap-2 rounded-lg px-2 py-1.5 text-xs outline-none select-none",
 				"data-[selected=true]:bg-accent data-[selected=true]:text-accent-foreground",

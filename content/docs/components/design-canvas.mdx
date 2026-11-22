@@ -28,8 +28,12 @@ export default function Editor() {
 - HTML5 Canvas 2D rendering with `requestAnimationFrame` loop
 - DPR-aware sizing for sharp rendering on retina displays
 - Dirty-flag optimization — only re-renders when state changes
-- Pointer event handling for create, move, resize, pan, and marquee select
+- Pointer event handling for create, move, resize, rotate, pan, and marquee select. Several selected elements share one box that resizes and rotates them together, with the angle shown while rotating
 - Keyboard shortcuts for tool switching, undo/redo, delete, and zoom
+- Copy, cut and paste through the system clipboard
+- On-canvas text editing: the text tool, a double-click on selected text, or Enter opens a textarea over the text, matched to its font, zoom and rotation. Escape, ⌘Enter or clicking away commits as one undo step
+- Groups: ⌘G groups the selection and ⇧⌘G ungroups it. A click selects a whole group and a double-click goes inside it. See [Groups](/docs/utilities/groups)
+- Stacking order: ⌘] and ⌘[ bring the selection forward and send it backward, and ⌥⌘] and ⌥⌘[ bring it to the front and send it to the back. Menus can call the store's `arrange("forward" | "backward" | "front" | "back", ids?)`, which records one undo step
 - Cursor changes based on active tool
 
 ## Props
@@ -61,3 +65,5 @@ The canvas component pulls in the full interaction stack:
 - `use-canvas-renderer` — render loop
 - `use-canvas-interaction` — pointer events
 - `use-keyboard-shortcuts` — keyboard handling
+- `use-canvas-clipboard` — copy, cut and paste
+- `canvas-text-editor` — editing text in place

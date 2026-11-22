@@ -1,0 +1,32 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "use-canvas-export",
+  "title": "useCanvasExport",
+  "author": "George Drury <info@georgedrury.co.uk>",
+  "description": "Download the design canvas board or selection as PNG or SVG.",
+  "registryDependencies": [
+    "https://substrate.georgedrury.co.uk/r/document-store",
+    "https://substrate.georgedrury.co.uk/r/canvas-export",
+    "https://substrate.georgedrury.co.uk/r/types"
+  ],
+  "files": [
+    {
+      "path": "registry/substrate/hooks/use-canvas-export.ts",
+      "content": "\"use client\"\n\nimport { useMemo } from \"react\"\nimport { useDocumentStore } from \"@/stores/substrate/document-store\"\nimport {\n\tdownloadFile,\n\telementsToPng,\n\telementsToSvg,\n\ttype PngExportOptions,\n} from \"@/components/substrate/export\"\nimport type { DesignElement } from \"@/lib/substrate/types\"\n\n/** \"auto\" exports the selection when there is one and the whole board otherwise */\nexport type ExportScope = \"auto\" | \"selection\" | \"board\"\n\nexport interface CanvasExportOptions extends PngExportOptions {\n\tscope?: ExportScope\n\t/** Without an extension. Defaults to the element's name, or \"selection\" or \"board\" */\n\tfilename?: string\n}\n\n/** The visible elements to export, back to front, and a file name for them */\nfunction exportTarget(scope: ExportScope): { elements: DesignElement[]; name: string } {\n\tconst { elements, elementOrder, selectedIds } = useDocumentStore.getState()\n\tconst useSelection = scope === \"selection\" || (scope === \"auto\" && selectedIds.size > 0)\n\tconst ids = useSelection ? elementOrder.filter((id) => selectedIds.has(id)) : elementOrder\n\tconst picked = ids.map((id) => elements[id]).filter((el) => el && el.visible)\n\tconst name =\n\t\tuseSelection && picked.length === 1\n\t\t\t? picked[0].name.trim().replace(/[\\\\/:*?\"<>|]+/g, \"-\") || \"selection\"\n\t\t\t: useSelection\n\t\t\t\t? \"selection\"\n\t\t\t\t: \"board\"\n\treturn { elements: picked, name }\n}\n\n/**\n * Download the board or the selection as PNG or SVG. Each call returns false,\n * and downloads nothing, when there is nothing visible to export.\n *\n * ```tsx\n * const { exportPng, exportSvg } = useCanvasExport()\n * <button onClick={() => exportPng({ scale: 2 })}>Export PNG</button>\n * ```\n */\nexport function useCanvasExport() {\n\treturn useMemo(\n\t\t() => ({\n\t\t\texportPng: async ({ scope = \"auto\", filename, ...options }: CanvasExportOptions = {}) => {\n\t\t\t\tconst { elements, name } = exportTarget(scope)\n\t\t\t\tif (elements.length === 0) return false\n\t\t\t\tdownloadFile(await elementsToPng(elements, options), `${filename ?? name}.png`)\n\t\t\t\treturn true\n\t\t\t},\n\t\t\texportSvg: ({ scope = \"auto\", filename, ...options }: CanvasExportOptions = {}) => {\n\t\t\t\tconst { elements, name } = exportTarget(scope)\n\t\t\t\tif (elements.length === 0) return false\n\t\t\t\tdownloadFile(elementsToSvg(elements, options), `${filename ?? name}.svg`)\n\t\t\t\treturn true\n\t\t\t},\n\t\t}),\n\t\t[],\n\t)\n}\n",
+      "type": "registry:hook",
+      "target": "hooks/substrate/use-canvas-export.ts"
+    }
+  ],
+  "meta": {
+    "lineage": [
+      {
+        "name": "Substrate"
+      }
+    ]
+  },
+  "categories": [
+    "substrate",
+    "canvas"
+  ],
+  "type": "registry:hook"
+}

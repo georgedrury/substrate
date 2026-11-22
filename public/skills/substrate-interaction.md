@@ -53,7 +53,7 @@ function handleMove(id: string, x: number, y: number) {
 
 `registry/substrate/hooks/use-clipboard.ts`
 
-Copy/cut/paste with ⌘C/⌘X/⌘V keyboard listeners. Writes to system clipboard where available, falls back to internal ref.
+Copy, cut and paste through the browser's own copy, cut and paste events, so the system clipboard works without a permission prompt. Falls back to an in-memory copy. `DesignCanvas` already mounts it (as `useCanvasClipboard`), so don't add it again on a 2D canvas or every paste happens twice.
 
 **Returns**: `copy`, `cut`, `paste`
 
@@ -75,7 +75,9 @@ useClipboard({
 })
 ```
 
-**Auto-skips**: Input, textarea, and contentEditable elements.
+**Auto-skips**: Input, textarea and contentEditable elements, and text selected on the page.
+
+**Reject foreign data**: make `deserialize` throw for anything that isn't your payload (tag it with a `type` field). The default `JSON.parse` accepts any JSON, so pasting an unrelated JSON array would reach `onPaste`.
 
 ---
 

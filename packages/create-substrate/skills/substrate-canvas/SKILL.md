@@ -86,7 +86,8 @@ These hooks are tightly coupled to the 2D canvas surface and its stores:
 | `useCanvasDrag` | `hooks/use-canvas-drag.ts` | Pointer-based drag tracking (start/move/end) |
 | `useCanvasInteraction` | `hooks/use-canvas-interaction.ts` | Orchestrates tool-specific behaviour (select, create, pan) |
 | `useHitTest` | `hooks/use-hit-test.ts` | Point-in-element and handle hit detection |
-| `useKeyboardShortcuts` | `hooks/use-keyboard-shortcuts.ts` | Canvas-specific keyboard bindings |
+| `useKeyboardShortcuts` | `hooks/use-keyboard-shortcuts.ts` | Canvas-specific keyboard bindings, including ⌘] / ⌘[ (with ⌥ for front and back) for stacking order via the store's `arrange` |
+| `useCanvasExport` | `hooks/use-canvas-export.ts` | `exportPng` and `exportSvg` for the selection or the whole board. Returns false when there is nothing to export |
 
 These are typically used together inside a `DesignCanvas` or similar surface component. See **substrate-surfaces** for how they compose.
 
@@ -105,16 +106,39 @@ Grid snapping and smart edge snapping.
 | `snapToGrid(point, gridSize, options?)` | Snap a point to nearest grid intersection |
 | `snapValueToGrid(value, gridSize, origin?)` | Snap a single number to grid |
 | `snapToGuides(point, guides, options?)` | Snap to nearby guide lines (edges, centres) within a threshold |
+| `snapBounds(box, targets, { threshold, gridSize?, edges? })` | Snap a whole moving box to other boxes' edges and centres, or to the grid when nothing is near. Returns `{ dx, dy, lines }`; draw `lines` as guides |
 | `guidesFromBounds(boundsList, exclude?)` | Generate alignment guides from sibling element bounds |
 
-**When to use**: Object placement and resizing. Call `snapToGrid` during move/resize interactions. Use `guidesFromBounds` + `snapToGuides` for Figma-style smart alignment lines.
+**When to use**: `DesignCanvas` already snaps moves and resizes this way, so use these directly only on your own surfaces. For a box, `snapBounds` is the one to reach for: it handles all three edges on both axes and works out the guide lines. Pass the threshold in world units (screen pixels divided by zoom). For a resize, pass `edges` with only the edges the handle moves.
 
 ```ts
-// During element drag
-const guides = guidesFromBounds(siblingBounds, draggedBounds)
-const { point, snappedGuides } = snapToGuides(newPosition, guides)
-// Render snappedGuides as alignment lines
+// During a drag on your own surface
+const snap = snapBounds(draggedBox, otherBoxes, {
+  threshold: 6 / camera.zoom,
+  gridSize: showGrid ? 20 : undefined,
+})
+move(draggedBox.x + snap.dx, draggedBox.y + snap.dy)
+drawGuides(snap.lines) // { axis, value, start, end } in the same space as the boxes
 ```
+
+---
+
+### groups
+
+`registry/substrate/lib/groups.ts`
+
+Pure helpers for nested groups. Groups hold element or group ids; the selection holds element ids.
+
+| Function | Purpose |
+| --- | --- |
+| `selectionTarget(hitId, selectedIds, groups, { deep? })` | What a click on an element selects: its outermost group, or the next level down once the selection is inside a group. `deep` goes one level further, for a double-click |
+| `leavesOf(id, groups)` | The elements inside a group at any depth, or `[id]` for an element |
+| `selectionUnits(selectedIds, groups)` | The groups and loose elements a selection is made of |
+| `groupUnits(groups, selectedIds, { id, name })` / `ungroup(groups, ids)` | Group a selection (nesting inside a shared parent group) or dissolve groups |
+| `pruneGroups(groups, exists)` | Drop deleted ids and dissolve groups left with fewer than two children |
+| `cloneGroups(groups, idMap, newId)` / `groupsWithin(groups, ids)` | Copy the groups wholly inside a set of copied elements, for duplicate and paste |
+| `gatherOrder(order, leaves)` | Move a group's elements next to each other in the stacking order |
+| `parentMap(groups)` / `ancestry(id, groups)` | Each id's parent, and the chain of groups around an id |
 
 ---
 
@@ -157,10 +181,33 @@ Core geometry functions.
 | `clamp(value, min, max)` | Numeric clamp |
 | `distance(a, b)` | Euclidean distance |
 | `angleBetween(from, to)` / `normalizeAngle(deg)` / `snapAngle(deg, step)` | Angle of a line, wrapped to [-180, 180), snapped to a step. Degrees, positive clockwise on screen |
+| `formatAngle(deg)` | An angle for display: whole degrees from -179° to 180°, never -0° |
+| `selectionBounds(items)` | The upright box around several boxes, each with its own `rotation` |
+| `scaleBoxWithin(box, rotation, from, to)` | Where a box goes when the selection box around it is resized from `from` to `to` |
+| `rotateBoxAbout(box, rotation, pivot, delta)` | Turn a box about a pivot: returns its new `x`, `y` and `rotation` |
+| `placeInRotatedFrame(box, rotation, next)` | Resize or move a rotated box in its own coordinates (e.g. grow it from its top-left corner) and get where it sits in the world |
 | `rotatedCorners(bounds, rotation)` / `rotatedBounds(bounds, rotation)` | The corners of a rotated box, and the axis-aligned box that contains it (for marquee, fit and alignment) |
 | `handlePosition(handle, bounds, rotation)` | Where a resize handle, or `"rotate"`, sits on a rotated box |
 | `resizeBounds(start, handle, delta, rotation)` | Resize by dragging a handle. The opposite handle stays fixed, also when rotated |
 | `HANDLE_SIZE`, `ROTATE_HANDLE_OFFSET`, `HANDLES` | Handle geometry shared by the renderer and hit-test |
+
+---
+
+### canvas export
+
+`registry/substrate/canvas/export.ts` (installs to `components/substrate/export.ts`)
+
+Export without the store, for any list of `DesignElement`s, back to front.
+
+| Function | Purpose |
+| --- | --- |
+| `elementsToSvg(elements, { padding?, background? })` | A standalone SVG string, cropped to the elements. OKLCH colours become hex |
+| `elementsToPng(elements, { padding?, background?, scale? })` | A PNG `Blob`, drawn by the canvas renderer without frame labels |
+| `exportBounds(elements, padding?)` | The whole-pixel area an export covers, including rotation and stroke, or null if nothing is visible |
+| `elementToSvg(element)` | One element as an SVG tag |
+| `downloadFile(blobOrString, filename, type?)` | Save through a browser download |
+
+`oklchToHex(color)` in `lib/color.ts` does the colour conversion and returns `{ hex, alpha }`, or null for colours that aren't OKLCH.
 
 ---
 
@@ -170,7 +217,7 @@ Core geometry functions.
 
 `registry/substrate/stores/document-store.ts`
 
-Central store for the 2D canvas surface – elements, selection, camera, history.
+Central store for the 2D canvas surface – elements, groups, selection, camera, history. Groups (`groups`, with `groupSelection`, `ungroupSelection` and `updateGroup`) are part of undo and redo and of `DocumentSnapshot`, where they are optional so older saved boards still load.
 
 ### tool-store
 

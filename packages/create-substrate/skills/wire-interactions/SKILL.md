@@ -37,9 +37,9 @@ Keyboard events (DOM)
 | `idle` | Default state | Update hover, cursor | — |
 | `panning` | Middle-click, or hand tool drag | Update camera via `setCamera` | Return to idle |
 | `creating` | Drag with shape tool on empty canvas | Preview element dimensions | Commit new element to store |
-| `moving` | Drag on selected element | Update element positions | Commit positions |
-| `resizing` | Drag on resize handle | Update element bounds | Commit bounds |
-| `rotating` | Drag on the rotate handle above a single selection | Turn the element about its centre (hold Shift to snap to 15°) | Commit rotation |
+| `moving` | Drag on selected element | Update element positions, snapped with `snapBounds` and guides shown | Commit positions |
+| `resizing` | Drag on resize handle | Update element bounds; with several selected, resize the box around them and fit each into it with `scaleBoxWithin` | Commit bounds |
+| `rotating` | Drag on the rotate handle | Turn the element about its centre, or several about the centre of the box around them with `rotateBoxAbout` (hold Shift to snap to 15°) | Commit rotation |
 | `marquee_selecting` | Drag on empty canvas with select tool | Draw selection rectangle | Select contained elements |
 
 ### Pointer down logic
@@ -48,14 +48,17 @@ Keyboard events (DOM)
 1. Convert screen point → world point (useCanvasTransform)
 2. Check for resize handle hit (useHitTest)
    → Yes: start "resizing" drag
-3. Check for element hit (useHitTest)
+3. Check for element hit (useHitTest), then widen it to what a click selects:
+   leavesOf(selectionTarget(hitId, selectedIds, groups), groups) — the element, or its group
    → Yes + already selected: start "moving" drag
    → Yes + not selected: select it, start "moving" drag
-   → Yes + shift held: toggle selection
+   → Yes + shift held: add it to the selection, or remove it if it was all selected
 4. No hit + shape tool active: start "creating" drag
 5. No hit + select tool: start "marquee_selecting" drag
 6. Middle button or hand tool: start "panning" drag
 ```
+
+A double-click (`onDoubleClick` from `useCanvasInteraction`, wired by `DesignCanvas`) on a text element that is already the only selection starts editing it (`setEditingText(id)` in the store). Otherwise it selects `selectionTarget(hitId, selectedIds, groups, { deep: true })`: one level further into a group. The marquee widens its hits the same way, so it never selects part of a group.
 
 ### Pointer move logic
 
@@ -66,9 +69,9 @@ Keyboard events (DOM)
 4. Based on drag type:
    - "pan": update camera
    - "create": preview element (stored on drag ref, rendered by renderer)
-   - "move": update element positions (delta from start)
-   - "resize": update element bounds with `resizeBounds`, which respects the handle and the element's rotation
-   - "rotate": set `rotation` from the pointer's angle around the element centre
+   - "move": update element positions (delta from start), snapping the selection's box to other elements or the grid unless Cmd or Ctrl is held; put the guide lines on the renderer's drag state (`snapLines`)
+   - "resize": update element bounds with `resizeBounds`, which respects the handle and the element's rotation; on upright shapes the dragged edges snap like a move. With Shift, pass `{ keepAspect: true }` and skip snapping, since keeping proportions would pull a snapped edge off its guide
+   - "rotate": set `rotation` from the pointer's angle around the element centre, and put the angle on the drag state's `readout` (`{ text, at }` in screen space) so the renderer draws it beside the pointer
    - "marquee": update selection rectangle
 5. Call markDirty() to trigger repaint
 ```
@@ -82,7 +85,10 @@ Keyboard events (DOM)
    - "move"/"resize"/"rotate": nothing to push; the snapshot was taken when the drag first moved, so a click without a drag leaves no undo step
    - "marquee": select all elements within the marquee bounds
    - "pan": nothing to commit
+3. Clear the drag state's `snapLines` and `readout`
 ```
+
+Any drag can show a readout the same way, for example the size while resizing: set `dragStateRef.current.readout` in pointer move and clear it on pointer up. `formatAngle(deg)` in `lib/math.ts` formats an angle as whole degrees, -179° to 180°.
 
 ## Coordinate system
 
@@ -112,8 +118,10 @@ interface DragInfo {
   currentWorld: Point      // Current position (updated on every move)
   currentScreen: Point
   handle?: HandlePosition  // Which resize handle, if resizing
-  rotate?: { id, center, startAngle, startRotation }  // Set for a rotate drag
-  elementStartPositions?: Record<string, { x, y, width, height }>  // Snapshot for move/resize
+  rotate?: { center, startAngle }  // Set for a rotate drag: the pivot and the pointer's starting angle from it
+  elementStartPositions?: Record<string, { x, y, width, height }>  // Snapshot for move and single resize
+  elementStartTransforms?: Record<string, { x, y, width, height, rotation }>  // Snapshot for rotate and multi-resize
+  selectionStart?: Bounds  // The box around several elements at the start of a multi-resize or rotate
 }
 ```
 
@@ -156,6 +164,12 @@ if (meta && e.key.toLowerCase() === "k") {
   return
 }
 ```
+
+When ⌥ is part of the shortcut, match `e.code` (`"BracketRight"`), not `e.key`: on a Mac, ⌥ changes the character, so ⌥⌘] arrives as `e.key === "‘"`. The built-in stacking shortcuts (⌘], ⌘[, ⌥⌘], ⌥⌘[) do this and call the store's `arrange`.
+
+Enter with one text element selected also starts editing it. While a text is being edited, its textarea has focus, so `useKeyboardShortcuts` and the clipboard leave every key to it.
+
+Shortcuts for app-level actions that aren't canvas editing, like export (⇧⌘E with `useCanvasExport`), belong in your editor with `createKeyboardShortcuts`, not in `useKeyboardShortcuts`. Check the key isn't already taken by the canvas first, or both handlers run.
 
 ## Related reference skills
 

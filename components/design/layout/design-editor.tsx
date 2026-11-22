@@ -30,10 +30,10 @@ import {
 } from "@/registry/substrate/components/command-palette"
 import { ShortcutOverlay } from "@/registry/substrate/components/shortcut-overlay"
 import { toast } from "@/registry/substrate/components/toast"
+import { useCanvasExport } from "@/registry/substrate/hooks/use-canvas-export"
 import {
 	createKeyboardShortcuts,
 } from "@/registry/substrate/lib/keyboard-shortcuts"
-import { useClipboard } from "@/registry/substrate/hooks/use-clipboard"
 
 import {
 	RiCursorLine,
@@ -44,9 +44,11 @@ import {
 	RiText,
 	RiArtboardLine,
 	RiGridLine,
+	RiFocus3Line,
+	RiImageLine,
+	RiShapeLine,
 } from "@remixicon/react"
 
-import type { DesignElement } from "@/registry/substrate/types"
 
 // ── Shortcut definitions ──
 
@@ -77,6 +79,23 @@ const SHORTCUT_GROUPS = [
 		],
 	},
 	{
+		heading: "Arrange",
+		shortcuts: [
+			{ label: "Group", key: "⌘+G" },
+			{ label: "Ungroup", key: "⌘+Shift+G" },
+			{ label: "Bring forward", key: "⌘+]" },
+			{ label: "Send backward", key: "⌘+[" },
+			{ label: "Bring to front", key: "⌥+⌘+]" },
+			{ label: "Send to back", key: "⌥+⌘+[" },
+		],
+	},
+	{
+		heading: "Export",
+		shortcuts: [
+			{ label: "Export PNG", key: "⌘+Shift+E" },
+		],
+	},
+	{
 		heading: "View",
 		shortcuts: [
 			{ label: "Zoom in", key: "⌘+=" },
@@ -89,56 +108,33 @@ const SHORTCUT_GROUPS = [
 	},
 ]
 
-// ── Clipboard hook wiring ──
-
-function useEditorClipboard() {
-	const elements = useDocumentStore((s) => s.elements)
-	const selectedIds = useDocumentStore((s) => s.selectedIds)
-	const addElement = useDocumentStore((s) => s.addElement)
-	const deleteElements = useDocumentStore((s) => s.deleteElements)
-	const pushSnapshot = useDocumentStore((s) => s.pushSnapshot)
-	const select = useDocumentStore((s) => s.select)
-
-	useClipboard<DesignElement>({
-		onCopy: () => {
-			const items = [...selectedIds].map((id) => elements[id]).filter(Boolean)
-			if (items.length > 0) toast.info(`Copied ${items.length} element${items.length > 1 ? "s" : ""}`)
-			return items
-		},
-		onPaste: (items) => {
-			pushSnapshot()
-			const newIds: string[] = []
-			for (const item of items) {
-				const id = crypto.randomUUID()
-				newIds.push(id)
-				addElement({ ...item, id, x: item.x + 20, y: item.y + 20 } as DesignElement)
-			}
-			select(newIds)
-			toast.info(`Pasted ${items.length} element${items.length > 1 ? "s" : ""}`)
-		},
-		onCut: () => {
-			const items = [...selectedIds].map((id) => elements[id]).filter(Boolean)
-			pushSnapshot()
-			deleteElements([...selectedIds])
-			toast.info(`Cut ${items.length} element${items.length > 1 ? "s" : ""}`)
-			return items
-		},
-	})
-}
-
 // ── Keyboard shortcuts wiring ──
 
 // DesignCanvas already installs the core shortcuts (tools, undo and redo,
-// delete, duplicate, select all, zoom), so registering them again here would
+// delete, duplicate, select all, zoom, arrange, group) and copy, cut and paste, so registering them again here would
 // run each twice. Only what the canvas doesn't cover is added.
 function useEditorShortcuts() {
 	const toggleGrid = useDocumentStore((s) => s.toggleGrid)
+	const { exportPng } = useCanvasExport()
 
 	useEffect(() => {
 		return createKeyboardShortcuts([
 			{ key: "g", handler: () => toggleGrid(), label: "Toggle grid", group: "View" },
+			{
+				key: "e",
+				meta: true,
+				shift: true,
+				handler: () => void exportWithFeedback(() => exportPng()),
+				label: "Export PNG",
+				group: "Export",
+			},
 		])
-	}, [toggleGrid])
+	}, [toggleGrid, exportPng])
+}
+
+// An export with nothing visible downloads nothing, so say why
+async function exportWithFeedback(run: () => boolean | Promise<boolean>) {
+	if (!(await run())) toast.info("Nothing to export")
 }
 
 // ── Command palette items ──
@@ -146,9 +142,16 @@ function useEditorShortcuts() {
 function EditorCommandPalette() {
 	const setTool = useToolStore((s) => s.setTool)
 	const toggleGrid = useDocumentStore((s) => s.toggleGrid)
+	const toggleSnapping = useDocumentStore((s) => s.toggleSnapping)
 	const undo = useDocumentStore((s) => s.undo)
 	const redo = useDocumentStore((s) => s.redo)
 	const deselectAll = useDocumentStore((s) => s.deselectAll)
+	const arrange = useDocumentStore((s) => s.arrange)
+	const groupSelection = useDocumentStore((s) => s.groupSelection)
+	const ungroupSelection = useDocumentStore((s) => s.ungroupSelection)
+	const hasSelection = useDocumentStore((s) => s.selectedIds.size > 0)
+	const { exportPng, exportSvg } = useCanvasExport()
+	const exportScope = hasSelection ? "selection" : "board"
 
 	return (
 		<CommandPalette>
@@ -196,10 +199,44 @@ function EditorCommandPalette() {
 						Deselect all <CommandShortcut>Esc</CommandShortcut>
 					</CommandItem>
 				</CommandGroup>
+				{hasSelection && (
+					<CommandGroup heading="Arrange">
+						<CommandItem onSelect={() => groupSelection()}>
+							Group selection <CommandShortcut>⌘G</CommandShortcut>
+						</CommandItem>
+						<CommandItem onSelect={() => ungroupSelection()}>
+							Ungroup <CommandShortcut>⇧⌘G</CommandShortcut>
+						</CommandItem>
+						<CommandItem onSelect={() => arrange("forward")}>
+							Bring forward <CommandShortcut>⌘]</CommandShortcut>
+						</CommandItem>
+						<CommandItem onSelect={() => arrange("backward")}>
+							Send backward <CommandShortcut>⌘[</CommandShortcut>
+						</CommandItem>
+						<CommandItem onSelect={() => arrange("front")}>
+							Bring to front <CommandShortcut>⌥⌘]</CommandShortcut>
+						</CommandItem>
+						<CommandItem onSelect={() => arrange("back")}>
+							Send to back <CommandShortcut>⌥⌘[</CommandShortcut>
+						</CommandItem>
+					</CommandGroup>
+				)}
+				<CommandGroup heading="Export">
+					<CommandItem onSelect={() => void exportWithFeedback(() => exportPng())}>
+						<RiImageLine className="size-4" /> Export {exportScope} as PNG
+						<CommandShortcut>⌘⇧E</CommandShortcut>
+					</CommandItem>
+					<CommandItem onSelect={() => void exportWithFeedback(() => exportSvg())}>
+						<RiShapeLine className="size-4" /> Export {exportScope} as SVG
+					</CommandItem>
+				</CommandGroup>
 				<CommandGroup heading="View">
 					<CommandItem onSelect={() => toggleGrid()}>
 						<RiGridLine className="size-4" /> Toggle grid
 						<CommandShortcut>G</CommandShortcut>
+					</CommandItem>
+					<CommandItem onSelect={() => toggleSnapping()}>
+						<RiFocus3Line className="size-4" /> Toggle snapping
 					</CommandItem>
 				</CommandGroup>
 			</CommandList>
@@ -216,6 +253,7 @@ function EditorStatusBar() {
 	const elementOrder = useDocumentStore((s) => s.elementOrder)
 	const activeTool = useToolStore((s) => s.activeTool)
 	const showGrid = useDocumentStore((s) => s.showGrid)
+	const snapping = useDocumentStore((s) => s.snapping)
 
 	return (
 		<StatusBar>
@@ -231,6 +269,12 @@ function EditorStatusBar() {
 					<>
 						<StatusBarSeparator />
 						<StatusBarItem>Grid</StatusBarItem>
+					</>
+				)}
+				{!snapping && (
+					<>
+						<StatusBarSeparator />
+						<StatusBarItem>Snapping off</StatusBarItem>
 					</>
 				)}
 			</StatusBarSection>
@@ -260,7 +304,6 @@ function EditorLayout() {
 	const rightPanelOpen = usePanelStore((s) => s.rightPanelOpen)
 
 	useEditorShortcuts()
-	useEditorClipboard()
 
 	return (
 		<div className="flex h-screen w-screen flex-col overflow-hidden">

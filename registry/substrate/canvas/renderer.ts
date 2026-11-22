@@ -11,8 +11,12 @@ import type {
 	ToolType,
 } from "@/lib/substrate/types"
 import { HANDLES, HANDLE_SIZE, handleLocalPosition } from "@/lib/substrate/math"
+import type { SnapLine } from "@/lib/substrate/snap"
 
 // ── Grid ──
+
+/** Spacing of the grid dots, which snapping also uses, in world units */
+export const GRID_SIZE = 20
 
 export function renderGrid(
 	ctx: CanvasRenderingContext2D,
@@ -21,7 +25,7 @@ export function renderGrid(
 	height: number,
 	color?: string,
 ) {
-	const gridSize = 20
+	const gridSize = GRID_SIZE
 	const dotSize = 1
 
 	const startX = Math.floor(-camera.x / camera.zoom / gridSize) * gridSize
@@ -63,9 +67,7 @@ function applyElementTransform(
 function applyFill(ctx: CanvasRenderingContext2D, el: DesignElement) {
 	if (el.fill) {
 		ctx.fillStyle = el.fill.color
-		if (el.fill.opacity < 1) {
-			ctx.globalAlpha = (el.opacity ?? 1) * el.fill.opacity
-		}
+		ctx.globalAlpha = el.opacity * el.fill.opacity
 	}
 }
 
@@ -73,9 +75,7 @@ function applyStroke(ctx: CanvasRenderingContext2D, el: DesignElement) {
 	if (el.stroke) {
 		ctx.strokeStyle = el.stroke.color
 		ctx.lineWidth = el.stroke.width
-		if (el.stroke.opacity < 1) {
-			ctx.globalAlpha = (el.opacity ?? 1) * el.stroke.opacity
-		}
+		ctx.globalAlpha = el.opacity * el.stroke.opacity
 	}
 }
 
@@ -158,15 +158,16 @@ function renderLine(ctx: CanvasRenderingContext2D, el: LineElement) {
 	ctx.stroke()
 }
 
-function renderFrame(ctx: CanvasRenderingContext2D, el: FrameElement) {
+function renderFrame(ctx: CanvasRenderingContext2D, el: FrameElement, label: boolean) {
 	const r = Math.min(el.cornerRadius, el.width / 2, el.height / 2)
 
-	// Frame label
-	ctx.font = "11px sans-serif"
-	ctx.fillStyle = "oklch(0.556 0 0)"
-	ctx.textAlign = "left"
-	ctx.textBaseline = "bottom"
-	ctx.fillText(el.name, el.x, el.y - 4)
+	if (label) {
+		ctx.font = "11px sans-serif"
+		ctx.fillStyle = "oklch(0.556 0 0)"
+		ctx.textAlign = "left"
+		ctx.textBaseline = "bottom"
+		ctx.fillText(el.name, el.x, el.y - 4)
+	}
 
 	// Frame body
 	if (r > 0) {
@@ -187,14 +188,20 @@ function renderFrame(ctx: CanvasRenderingContext2D, el: FrameElement) {
 		}
 		if (el.stroke) {
 			applyStroke(ctx, el)
-			ctx.stroke()
+			ctx.strokeRect(el.x, el.y, el.width, el.height)
 		}
 	}
+}
+
+export interface RenderElementOptions {
+	/** Draw a frame's name above it. Exports leave it out. Default true */
+	frameLabels?: boolean
 }
 
 export function renderElement(
 	ctx: CanvasRenderingContext2D,
 	el: DesignElement,
+	{ frameLabels = true }: RenderElementOptions = {},
 ) {
 	if (!el.visible) return
 
@@ -215,7 +222,7 @@ export function renderElement(
 			renderLine(ctx, el)
 			break
 		case "frame":
-			renderFrame(ctx, el)
+			renderFrame(ctx, el, frameLabels)
 			break
 	}
 
@@ -318,6 +325,66 @@ export function renderRotateHandle(
 		ctx.fill()
 		ctx.stroke()
 	})
+}
+
+// ── Snap guides (drawn in world space) ──
+
+const SNAP_COLOUR = "oklch(0.63 0.24 15)"
+
+/** The lines showing what a moving or resizing element lined up with */
+export function renderSnapLines(ctx: CanvasRenderingContext2D, lines: SnapLine[], zoom: number) {
+	if (lines.length === 0) return
+	ctx.save()
+	ctx.strokeStyle = SNAP_COLOUR
+	// One screen pixel at any zoom
+	ctx.lineWidth = 1 / zoom
+	ctx.setLineDash([])
+	ctx.beginPath()
+	for (const line of lines) {
+		if (line.axis === "x") {
+			ctx.moveTo(line.value, line.start)
+			ctx.lineTo(line.value, line.end)
+		} else {
+			ctx.moveTo(line.start, line.value)
+			ctx.lineTo(line.end, line.value)
+		}
+	}
+	ctx.stroke()
+	ctx.restore()
+}
+
+// ── Readout (drawn in screen space) ──
+
+/**
+ * A small label beside the pointer, such as the angle while rotating. Kept
+ * inside the canvas, flipping to the other side of the pointer near an edge.
+ */
+export function renderReadout(
+	ctx: CanvasRenderingContext2D,
+	text: string,
+	at: Point,
+	canvasWidth: number,
+	canvasHeight: number,
+) {
+	const offset = 16
+	const padX = 6
+	const height = 20
+	ctx.save()
+	ctx.font = "500 11px system-ui, sans-serif"
+	const width = Math.ceil(ctx.measureText(text).width) + padX * 2
+	let x = at.x + offset
+	let y = at.y + offset
+	if (x + width > canvasWidth) x = at.x - offset - width
+	if (y + height > canvasHeight) y = at.y - offset - height
+	ctx.fillStyle = "oklch(0.25 0 0 / 0.9)"
+	ctx.beginPath()
+	ctx.roundRect(x, y, width, height, 4)
+	ctx.fill()
+	ctx.fillStyle = "white"
+	ctx.textAlign = "left"
+	ctx.textBaseline = "middle"
+	ctx.fillText(text, x + padX, y + height / 2)
+	ctx.restore()
 }
 
 // ── Creation Preview ──

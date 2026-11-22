@@ -108,6 +108,8 @@ Centred placeholder for empty panels or lists.
 
 **Recommended groups**: Tools, Actions, Create, Recent, Settings.
 
+**Closing**: choosing an item closes the palette after its `onSelect` runs. Pass `keepOpen` on items meant to be used several times in a row.
+
 ---
 
 ### ContextMenu

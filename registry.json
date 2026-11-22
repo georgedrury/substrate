@@ -121,7 +121,8 @@
       ],
       "registryDependencies": [
         "https://substrate.georgedrury.co.uk/r/types",
-        "https://substrate.georgedrury.co.uk/r/id"
+        "https://substrate.georgedrury.co.uk/r/id",
+        "https://substrate.georgedrury.co.uk/r/groups"
       ],
       "meta": {
         "lineage": [
@@ -241,7 +242,8 @@
       ],
       "registryDependencies": [
         "https://substrate.georgedrury.co.uk/r/types",
-        "https://substrate.georgedrury.co.uk/r/math"
+        "https://substrate.georgedrury.co.uk/r/math",
+        "https://substrate.georgedrury.co.uk/r/snap"
       ],
       "meta": {
         "lineage": [
@@ -255,6 +257,68 @@
           "path": "registry/substrate/canvas/renderer.ts",
           "type": "registry:lib",
           "target": "components/substrate/renderer.ts"
+        }
+      ]
+    },
+    {
+      "name": "canvas-export",
+      "type": "registry:lib",
+      "title": "Canvas export",
+      "description": "Export design elements to PNG or SVG, cropped to their rotated and stroked bounds, without editor chrome. SVG colours are converted to hex so other tools can open the file.",
+      "author": "George Drury <info@georgedrury.co.uk>",
+      "categories": [
+        "substrate",
+        "canvas"
+      ],
+      "registryDependencies": [
+        "https://substrate.georgedrury.co.uk/r/types",
+        "https://substrate.georgedrury.co.uk/r/math",
+        "https://substrate.georgedrury.co.uk/r/bounding-box",
+        "https://substrate.georgedrury.co.uk/r/color",
+        "https://substrate.georgedrury.co.uk/r/renderer"
+      ],
+      "meta": {
+        "lineage": [
+          {
+            "name": "Substrate"
+          }
+        ]
+      },
+      "files": [
+        {
+          "path": "registry/substrate/canvas/export.ts",
+          "type": "registry:lib",
+          "target": "components/substrate/export.ts"
+        }
+      ]
+    },
+    {
+      "name": "canvas-text-editor",
+      "type": "registry:component",
+      "title": "Canvas Text Editor",
+      "description": "Edit design canvas text in place: a textarea over the text that matches its font, zoom and rotation, committed as one undo step.",
+      "author": "George Drury <info@georgedrury.co.uk>",
+      "categories": [
+        "substrate",
+        "canvas"
+      ],
+      "registryDependencies": [
+        "https://substrate.georgedrury.co.uk/r/document-store",
+        "https://substrate.georgedrury.co.uk/r/math",
+        "https://substrate.georgedrury.co.uk/r/types"
+      ],
+      "meta": {
+        "lineage": [
+          {
+            "name": "Substrate"
+          }
+        ]
+      },
+      "files": [
+        {
+          "path": "registry/substrate/canvas/text-editor.tsx",
+          "type": "registry:component",
+          "target": "components/substrate/text-editor.tsx"
         }
       ]
     },
@@ -393,7 +457,9 @@
         "https://substrate.georgedrury.co.uk/r/math",
         "https://substrate.georgedrury.co.uk/r/document-store",
         "https://substrate.georgedrury.co.uk/r/tool-store",
-        "https://substrate.georgedrury.co.uk/r/renderer"
+        "https://substrate.georgedrury.co.uk/r/renderer",
+        "https://substrate.georgedrury.co.uk/r/snap",
+        "https://substrate.georgedrury.co.uk/r/groups"
       ],
       "meta": {
         "lineage": [
@@ -429,7 +495,11 @@
         "https://substrate.georgedrury.co.uk/r/hit-test",
         "https://substrate.georgedrury.co.uk/r/use-canvas-transform",
         "https://substrate.georgedrury.co.uk/r/use-hit-test",
-        "https://substrate.georgedrury.co.uk/r/use-canvas-drag"
+        "https://substrate.georgedrury.co.uk/r/use-canvas-drag",
+        "https://substrate.georgedrury.co.uk/r/renderer",
+        "https://substrate.georgedrury.co.uk/r/snap",
+        "https://substrate.georgedrury.co.uk/r/use-canvas-renderer",
+        "https://substrate.georgedrury.co.uk/r/groups"
       ],
       "meta": {
         "lineage": [
@@ -443,6 +513,67 @@
           "path": "registry/substrate/hooks/use-canvas-interaction.ts",
           "type": "registry:hook",
           "target": "hooks/substrate/use-canvas-interaction.ts"
+        }
+      ]
+    },
+    {
+      "name": "use-canvas-clipboard",
+      "type": "registry:hook",
+      "title": "useCanvasClipboard",
+      "description": "Copy, cut and paste for the design canvas through the system clipboard. Pasted elements get new ids, sit on top and are selected, and each paste of the same copy steps down and right.",
+      "author": "George Drury <info@georgedrury.co.uk>",
+      "categories": [
+        "substrate",
+        "canvas"
+      ],
+      "registryDependencies": [
+        "https://substrate.georgedrury.co.uk/r/document-store",
+        "https://substrate.georgedrury.co.uk/r/use-clipboard",
+        "https://substrate.georgedrury.co.uk/r/types",
+        "https://substrate.georgedrury.co.uk/r/groups"
+      ],
+      "meta": {
+        "lineage": [
+          {
+            "name": "Substrate"
+          }
+        ]
+      },
+      "files": [
+        {
+          "path": "registry/substrate/hooks/use-canvas-clipboard.ts",
+          "type": "registry:hook",
+          "target": "hooks/substrate/use-canvas-clipboard.ts"
+        }
+      ]
+    },
+    {
+      "name": "use-canvas-export",
+      "type": "registry:hook",
+      "title": "useCanvasExport",
+      "description": "Download the design canvas board or selection as PNG or SVG.",
+      "author": "George Drury <info@georgedrury.co.uk>",
+      "categories": [
+        "substrate",
+        "canvas"
+      ],
+      "registryDependencies": [
+        "https://substrate.georgedrury.co.uk/r/document-store",
+        "https://substrate.georgedrury.co.uk/r/canvas-export",
+        "https://substrate.georgedrury.co.uk/r/types"
+      ],
+      "meta": {
+        "lineage": [
+          {
+            "name": "Substrate"
+          }
+        ]
+      },
+      "files": [
+        {
+          "path": "registry/substrate/hooks/use-canvas-export.ts",
+          "type": "registry:hook",
+          "target": "hooks/substrate/use-canvas-export.ts"
         }
       ]
     },
@@ -494,7 +625,9 @@
         "https://substrate.georgedrury.co.uk/r/use-canvas-interaction",
         "https://substrate.georgedrury.co.uk/r/use-keyboard-shortcuts",
         "https://substrate.georgedrury.co.uk/r/document-store",
-        "https://substrate.georgedrury.co.uk/r/types"
+        "https://substrate.georgedrury.co.uk/r/types",
+        "https://substrate.georgedrury.co.uk/r/use-canvas-clipboard",
+        "https://substrate.georgedrury.co.uk/r/canvas-text-editor"
       ],
       "cssVars": {
         "theme": {
@@ -1175,6 +1308,34 @@
           "path": "registry/substrate/lib/snap.ts",
           "type": "registry:lib",
           "target": "lib/substrate/snap.ts"
+        }
+      ]
+    },
+    {
+      "name": "groups",
+      "type": "registry:lib",
+      "title": "Groups",
+      "description": "Pure helpers for grouping canvas elements: what a click selects inside nested groups, grouping and ungrouping, tidying after deletes, and copying groups with their elements.",
+      "author": "George Drury <info@georgedrury.co.uk>",
+      "categories": [
+        "substrate",
+        "lib"
+      ],
+      "registryDependencies": [
+        "https://substrate.georgedrury.co.uk/r/types"
+      ],
+      "meta": {
+        "lineage": [
+          {
+            "name": "Substrate"
+          }
+        ]
+      },
+      "files": [
+        {
+          "path": "registry/substrate/lib/groups.ts",
+          "type": "registry:lib",
+          "target": "lib/substrate/groups.ts"
         }
       ]
     },

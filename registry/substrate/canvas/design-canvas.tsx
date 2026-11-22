@@ -4,6 +4,8 @@ import { useEffect, useRef } from "react"
 import { useCanvasRenderer } from "@/hooks/substrate/use-canvas-renderer"
 import { useCanvasInteraction } from "@/hooks/substrate/use-canvas-interaction"
 import { useKeyboardShortcuts } from "@/hooks/substrate/use-keyboard-shortcuts"
+import { useCanvasClipboard } from "@/hooks/substrate/use-canvas-clipboard"
+import { CanvasTextEditor } from "@/components/substrate/text-editor"
 import { useToolStore } from "@/stores/substrate/tool-store"
 import { useDocumentStore } from "@/stores/substrate/document-store"
 import type { Handle, ToolType } from "@/lib/substrate/types"
@@ -47,7 +49,7 @@ export function DesignCanvas({ tools }: DesignCanvasProps = {}) {
 	const activeTool = useToolStore((s) => s.activeTool)
 
 	const { markDirty, dragStateRef } = useCanvasRenderer(canvasRef, containerRef)
-	const { onPointerDown, onPointerMove, onPointerUp, onWheel, activeHandle } =
+	const { onPointerDown, onPointerMove, onPointerUp, onDoubleClick, onWheel, activeHandle } =
 		useCanvasInteraction(markDirty, dragStateRef)
 	const selectedRotation = useDocumentStore((s) => {
 		if (s.selectedIds.size !== 1) return 0
@@ -55,6 +57,7 @@ export function DesignCanvas({ tools }: DesignCanvasProps = {}) {
 	})
 
 	useKeyboardShortcuts({ tools })
+	useCanvasClipboard()
 
 	// React attaches wheel listeners as passive, so preventDefault() there
 	// can't stop the browser's own pinch-zoom or page scroll. Attach natively.
@@ -78,7 +81,9 @@ export function DesignCanvas({ tools }: DesignCanvasProps = {}) {
 				onPointerDown={onPointerDown}
 				onPointerMove={onPointerMove}
 				onPointerUp={onPointerUp}
+				onDoubleClick={onDoubleClick}
 			/>
+			<CanvasTextEditor />
 		</div>
 	)
 }

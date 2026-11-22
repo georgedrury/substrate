@@ -101,8 +101,12 @@ See the `wire-interactions` skill for the full state machine. Key patterns:
 - Click to select, shift-click to multi-select
 - Drag on empty space with select tool → marquee selection
 - Drag on selected element → move
-- Drag on resize handle → resize
-- Drag on the rotate handle → rotate (Shift snaps to 15°)
+- Drag on resize handle → resize (Shift keeps proportions: a corner follows the side you dragged more, an edge scales the other side about its middle)
+- Drag on the rotate handle → rotate (Shift snaps to 15°), with the angle shown beside the pointer
+- ⌘C, ⌘X, ⌘V copy, cut and paste the selection through the system clipboard (`useCanvasClipboard`, mounted by `DesignCanvas`). Pasted copies get new ids, sit on top and are selected; each paste of the same copy steps 20 down and right, and a paste straight after a cut lands in place. The store's `pasteElements(items, offset)` does the same for your own menus
+- ⌘] and ⌘[ bring the selection forward and send it backward one step; ⌥⌘] and ⌥⌘[ bring it to the front and send it to the back. Several selected elements keep their order among themselves. For menus, call the store's `arrange(command, ids?)` (`"forward" | "backward" | "front" | "back"`, the selection by default); it records one undo step and none when nothing moves
+- ⌘G groups the selection and ⇧⌘G ungroups it (store: `groupSelection(ids?)`, `ungroupSelection(ids?)`). A click on a grouped element selects its outermost group; a double-click goes one level in, down to the element itself, and further clicks stay inside that group until you click outside it. The marquee picks up whole groups. Groups nest, and copy, paste and duplicate keep them
+- Moving and resizing snap to other elements' edges and centres, with red guide lines, and to the grid when it is showing. Hold Cmd or Ctrl to place freely; `toggleSnapping()` in the store turns it off. Rotated shapes snap when moved but not when resized
 - Drag with shape tool → create new element
 - Middle-click or hand tool → pan
 
@@ -112,7 +116,7 @@ See the `wire-interactions` skill for the full state machine. Key patterns:
 
 - **Undo and redo cover elements and their order only.** Pan, zoom and the grid are view state, so undoing an edit never moves the viewport.
 - **Call `pushSnapshot()` before every mutation that should be undoable,** including property edits. For a scrub or drag, snapshot once at the start (`onStart`), not on every change.
-- **Composite actions** record their own undo step: `duplicateElements(ids?)` clones the selection (or the given ids), and `setElementOrder(ids)` replaces the stacking order. Call `pushSnapshot()` yourself before `setElementOrder`.
+- **Composite actions** record their own undo step: `duplicateElements(ids?)` clones the selection (or the given ids), `arrange(command, ids?)` changes stacking order, and `setElementOrder(ids)` replaces the stacking order. Call `pushSnapshot()` yourself before `setElementOrder`.
 - **Zoom** with `useCanvasTransform`: `setZoom(zoom)` and `zoomIn`/`zoomOut` zoom around the middle of the canvas, and `zoomToFit()` frames every visible element. Wire `ZoomControls` to `setZoom` and `zoomToFit`; setting `camera.zoom` directly zooms around the world origin and drifts.
 
 To remember the board across reloads, restore before the first render and save on change:
@@ -141,6 +145,7 @@ export function persistBoard(): () => void {
     const changed =
       state.elements !== prev.elements ||
       state.elementOrder !== prev.elementOrder ||
+      state.groups !== prev.groups ||
       state.camera !== prev.camera ||
       state.showGrid !== prev.showGrid
     if (!changed) return
@@ -149,6 +154,7 @@ export function persistBoard(): () => void {
       const snapshot: DocumentSnapshot = {
         elements: state.elements,
         elementOrder: state.elementOrder,
+        groups: state.groups,
         camera: state.camera,
         showGrid: state.showGrid,
       }
@@ -160,10 +166,28 @@ export function persistBoard(): () => void {
 
 Selection and history are not saved, which is usually what you want. Seed a starter board with `addElement` only when `restoreBoard()` returns `false`, and give the starter shapes theme-safe colours.
 
+## Groups
+
+Groups are stored apart from elements, in the store's `groups` (`Record<string, Group>`, where `Group` is `{ id, name, children }` and children are element or group ids). They have no geometry and are never drawn or hit-tested; the selection always holds element ids, and groups only decide what a click picks up. So everything that works on a selection (move, resize, rotate, arrange, delete, export) works on groups unchanged.
+
+- `lib/groups.ts` has the pure logic: `selectionTarget(hitId, selectedIds, groups, { deep? })` is what a click selects, `leavesOf(id, groups)` the elements inside a group, `selectionUnits(selectedIds, groups)` what a selection is made of (for outlines and layer highlighting), and `parentMap`, `ancestry`, `groupsWithin`
+- Deleting elements tidies groups: a group left with fewer than two children dissolves
+- To show groups in a layer list, walk `groups` from the top-level ids (those with no parent in `parentMap(groups)`), placing each group at its topmost element's position. The docs demo's `layers-panel.tsx` does this with `LayerItem`'s `depth`
+- Grouping gathers the members next to each other in `elementOrder`. `arrange` keeps them together (it uses `arrangeWithGroups`): a selected group moves as one block, a loose element steps past a whole group rather than into it, and inside a group the selection moves only among that group's members
+
+## Export
+
+`useCanvasExport()` (registry item `use-canvas-export`) returns `exportPng(options?)` and `exportSvg(options?)`, which download the selection, or the whole board when nothing is selected. Wire them to a command palette, a menu or a shortcut; `DesignCanvas` doesn't bind one, and ⇧⌘E is the usual choice for PNG.
+
+- Each returns `false` and downloads nothing when nothing visible is in scope; show a toast so the click doesn't look broken
+- Options: `scope` (`"auto" | "selection" | "board"`), `filename`, `padding`, `background` (transparent by default) and, for PNG, `scale` (default 2)
+- The output is cropped to the rotated, stroked elements and leaves out the grid, selection, guides and frame labels. The PNG is drawn by the canvas renderer, so a new element type you add to `renderElement` exports as PNG too; add an `elementToSvg` case in `canvas/export.ts` for SVG
+- SVG colours in OKLCH are written as hex so other tools can open them
+
 ## Current limits
 
-- **Rotation** works on a single selection: drag the round handle above it (hold Shift to snap to 15°), and the box, handles and cursors turn with the shape. Resizing a rotated shape keeps the opposite corner fixed. Several selected elements can be moved and deleted but not rotated or resized together; there is no group transform.
-- **Text:** a click with the text tool makes a 160×32 note. Text is edited through a properties panel (`textStyle.content`); there is no on-canvas editing.
+- **Rotation and resizing** work on one element or several. One element gets its own box, which turns with it; resizing a rotated shape keeps the opposite corner fixed. Several selected elements share one upright box: resizing it scales their positions and sizes, and the rotate handle turns them about its centre (the readout shows the turn). A rotated shape in a multi-selection keeps its angle when the box is stretched unevenly, so it stretches along its own axes rather than skewing. Text is resized as a box; the font size doesn't change
+- **Text** is edited on the canvas (`CanvasTextEditor`, mounted by `DesignCanvas`): the text tool goes straight into editing with the placeholder selected, a double-click on a selected text or Enter edits it, and Escape, ⌘Enter or clicking away commits. The commit is one undo step and fits the box to the text (growing to the left for centred and right-aligned text); committing empty text deletes the element. Text doesn't wrap: each line is as long as you type it. While editing, the store's `editingTextId` is set and the canvas leaves that text to the textarea
 - **Hidden and locked layers** (`visible: false`, `locked: true`) are skipped by hit-testing, so they can't be selected on the canvas.
 
 ## Extending the canvas

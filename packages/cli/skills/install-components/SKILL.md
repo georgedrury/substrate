@@ -157,6 +157,7 @@ When you catch yourself about to write a custom version of any of these, stop an
 | useSelection | `substrate-kit add use-selection` | Multi-select with cmd/shift modifiers |
 | useDragReorder | `substrate-kit add use-drag-reorder` | Pointer-based list reordering |
 | useClipboard | `substrate-kit add use-clipboard` | Copy/cut/paste with system clipboard |
+| useCanvasClipboard | `substrate-kit add use-canvas-clipboard` | Copy/cut/paste for the design canvas (installed with design-canvas) |
 | useViewport | `substrate-kit add use-viewport` | Pan/zoom state for canvas surfaces |
 | useUndoable | `substrate-kit add use-undoable` | Lightweight undo/redo stack |
 

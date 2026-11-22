@@ -12,7 +12,7 @@
     "prebuild": "npm run skills:sync",
     "registry:check": "node scripts/check-registry.mjs",
     "test:unit": "vitest run",
-    "test:geometry": "cd packages/cli && npx tsx ../../scripts/test-geometry.ts",
+    "test:geometry": "cd packages/cli && npx tsx --tsconfig ../../tsconfig.json ../../scripts/test-geometry.ts",
     "test:scaffold": "node scripts/test-scaffold.mjs",
     "bench:oneshot": "node scripts/bench-oneshot.mjs",
     "test:visual:update": "node scripts/test-scaffold.mjs --update-visual canvas-2d 3d-scene animation node-editor data-vis image-gen blank",
