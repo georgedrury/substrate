@@ -23,7 +23,7 @@ import { chromium } from "playwright"
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..")
 const registry = JSON.parse(readFileSync(join(root, "registry.json"), "utf-8"))
-const SURFACES = ["canvas-2d", "3d-scene", "animation", "node-editor", "data-vis", "image-gen", "blank"]
+const SURFACES = ["canvas-2d", "3d-scene", "animation", "node-editor", "data-vis", "image-gen", "pixel-editor", "shader", "audio", "blank"]
 const CASES = [...SURFACES, "cli-init", "cli-add", "cli-lock", "all-items"]
 const CONCURRENCY = 3
 const COMMAND_TIMEOUT_MS = 10 * 60 * 1000

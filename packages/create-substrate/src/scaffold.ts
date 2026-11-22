@@ -348,6 +348,7 @@ createRoot(document.getElementById("root")!).render(
 
 function globalsCss(config: typeof surfaces[SurfaceType]): string {
   const extra = config.cssVars ? `\n${config.cssVars}` : ""
+  const extraDark = config.cssVarsDark ? `\n${config.cssVarsDark}` : ""
 
   return `@import "tailwindcss";
 @import "tw-animate-css";
@@ -454,7 +455,7 @@ function globalsCss(config: typeof surfaces[SurfaceType]): string {
   --canvas: oklch(17.764% 0.00002 271.152);
   --canvas-foreground: oklch(0.708 0 0);
   --panel: oklch(0.205 0 0);
-  --panel-foreground: oklch(0.985 0 0);
+  --panel-foreground: oklch(0.985 0 0);${extraDark}
 }
 
 @layer base {
