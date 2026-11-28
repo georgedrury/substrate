@@ -214,8 +214,12 @@ async function allItems() {
 
 	const cwd = join(workspace, "all-items")
 	const urls = registry.items.map((item) => `${base}/${item.name}`)
-	const add = await run("npx", ["shadcn@latest", "add", "--yes", "--overwrite", ...urls], { cwd, env })
-	if (add.code !== 0) return { ok: false, stage: "install all items", output: add.output }
+	// In batches: fetching every item and its dependencies at once opens enough
+	// connections that some time out against the deployed site
+	for (let i = 0; i < urls.length; i += 20) {
+		const add = await run("npx", ["shadcn@latest", "add", "--yes", "--overwrite", ...urls.slice(i, i + 20)], { cwd, env })
+		if (add.code !== 0) return { ok: false, stage: "install all items", output: add.output }
+	}
 
 	const check = await run("npx", ["tsc", "-b"], { cwd, env })
 	if (check.code !== 0) return { ok: false, stage: "typecheck", output: check.output }
