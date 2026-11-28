@@ -32,6 +32,7 @@ export default function Editor() {
 - Keyboard shortcuts for tool switching, undo/redo, delete, and zoom
 - Copy, cut and paste through the system clipboard
 - On-canvas text editing: the text tool, a double-click on selected text, or Enter opens a textarea over the text, matched to its font, zoom and rotation. Escape, ⌘Enter or clicking away commits as one undo step
+- Auto-width or wrapping text: a text box grows to fit its longest line until you resize it, then keeps its width and wraps (`textStyle.wrap`). See [Text layout](/docs/utilities/text-layout)
 - Groups: ⌘G groups the selection and ⇧⌘G ungroups it. A click selects a whole group and a double-click goes inside it. See [Groups](/docs/utilities/groups)
 - Stacking order: ⌘] and ⌘[ bring the selection forward and send it backward, and ⌥⌘] and ⌥⌘[ bring it to the front and send it to the back. Menus can call the store's `arrange("forward" | "backward" | "front" | "back", ids?)`, which records one undo step
 - Cursor changes based on active tool
@@ -67,3 +68,4 @@ The canvas component pulls in the full interaction stack:
 - `use-keyboard-shortcuts` — keyboard handling
 - `use-canvas-clipboard` — copy, cut and paste
 - `canvas-text-editor` — editing text in place
+- `text-layout` — line wrapping shared by the renderer, editor and export

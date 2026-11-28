@@ -243,7 +243,8 @@
       "registryDependencies": [
         "https://substrate.georgedrury.co.uk/r/types",
         "https://substrate.georgedrury.co.uk/r/math",
-        "https://substrate.georgedrury.co.uk/r/snap"
+        "https://substrate.georgedrury.co.uk/r/snap",
+        "https://substrate.georgedrury.co.uk/r/text-layout"
       ],
       "meta": {
         "lineage": [
@@ -275,7 +276,8 @@
         "https://substrate.georgedrury.co.uk/r/math",
         "https://substrate.georgedrury.co.uk/r/bounding-box",
         "https://substrate.georgedrury.co.uk/r/color",
-        "https://substrate.georgedrury.co.uk/r/renderer"
+        "https://substrate.georgedrury.co.uk/r/renderer",
+        "https://substrate.georgedrury.co.uk/r/text-layout"
       ],
       "meta": {
         "lineage": [
@@ -305,7 +307,8 @@
       "registryDependencies": [
         "https://substrate.georgedrury.co.uk/r/document-store",
         "https://substrate.georgedrury.co.uk/r/math",
-        "https://substrate.georgedrury.co.uk/r/types"
+        "https://substrate.georgedrury.co.uk/r/types",
+        "https://substrate.georgedrury.co.uk/r/text-layout"
       ],
       "meta": {
         "lineage": [
@@ -499,7 +502,8 @@
         "https://substrate.georgedrury.co.uk/r/renderer",
         "https://substrate.georgedrury.co.uk/r/snap",
         "https://substrate.georgedrury.co.uk/r/use-canvas-renderer",
-        "https://substrate.georgedrury.co.uk/r/groups"
+        "https://substrate.georgedrury.co.uk/r/groups",
+        "https://substrate.georgedrury.co.uk/r/text-layout"
       ],
       "meta": {
         "lineage": [
@@ -1308,6 +1312,34 @@
           "path": "registry/substrate/lib/snap.ts",
           "type": "registry:lib",
           "target": "lib/substrate/snap.ts"
+        }
+      ]
+    },
+    {
+      "name": "text-layout",
+      "type": "registry:lib",
+      "title": "Text layout",
+      "description": "Line layout for canvas text elements — wrapText, textLines and fitTextBox, shared by the renderer, the text editor and export.",
+      "author": "George Drury <info@georgedrury.co.uk>",
+      "categories": [
+        "substrate",
+        "lib"
+      ],
+      "registryDependencies": [
+        "https://substrate.georgedrury.co.uk/r/types"
+      ],
+      "meta": {
+        "lineage": [
+          {
+            "name": "Substrate"
+          }
+        ]
+      },
+      "files": [
+        {
+          "path": "registry/substrate/lib/text.ts",
+          "type": "registry:lib",
+          "target": "lib/substrate/text.ts"
         }
       ]
     },

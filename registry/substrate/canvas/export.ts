@@ -17,6 +17,7 @@ import { rotatedBounds } from "@/lib/substrate/math"
 import { boundingBox } from "@/lib/substrate/bounding-box"
 import { oklchToHex } from "@/lib/substrate/color"
 import { renderElement } from "@/components/substrate/renderer"
+import { textLines } from "@/lib/substrate/text"
 
 export interface ExportOptions {
 	/** Space around the elements, in world units. Default 0 */
@@ -161,8 +162,7 @@ export function elementToSvg(el: DesignElement): string {
 			const x = textStyle.textAlign === "center" ? el.x + el.width / 2 : textStyle.textAlign === "right" ? el.x + el.width : el.x
 			const lineHeight = textStyle.fontSize * textStyle.lineHeight
 			const baseline = el.y + baselineOffset(el)
-			const lines = textStyle.content
-				.split("\n")
+			const lines = textLines(el)
 				.map((line, i) => `<tspan x="${num(x)}" y="${num(baseline + i * lineHeight)}">${escapeXml(line)}</tspan>`)
 				.join("")
 			return `<text font-family="${escapeXml(textStyle.fontFamily)}" font-size="${num(textStyle.fontSize)}" font-weight="${textStyle.fontWeight}" text-anchor="${anchor}" xml:space="preserve" ${paints}${common}>${lines}</text>`

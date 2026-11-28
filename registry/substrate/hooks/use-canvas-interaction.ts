@@ -31,7 +31,9 @@ import {
   selectionBounds,
   scaleBoxWithin,
   rotateBoxAbout,
+  placeInRotatedFrame,
 } from "@/lib/substrate/math"
+import { fitTextBox } from "@/lib/substrate/text"
 import type { Point, Handle, DesignElement, Bounds, HandlePosition } from "@/lib/substrate/types"
 
 // Holding shift while rotating snaps to this step, in degrees
@@ -339,7 +341,8 @@ export function useCanvasInteraction(
 
           if (!drag.elementStartPositions) break
           const [id, start] = Object.entries(drag.elementStartPositions)[0]
-          const rotation = useDocumentStore.getState().elements[id]?.rotation ?? 0
+          const element = useDocumentStore.getState().elements[id]
+          const rotation = element?.rotation ?? 0
 
           // A rotated edge doesn't move along an axis, so only upright shapes snap
           // Keeping proportions would pull a snapped edge off its guide, so Shift doesn't snap
@@ -354,7 +357,17 @@ export function useCanvasInteraction(
           }
 
           dragStateRef.current.snapLines = lines
-          updateElement(id, resizeBounds(start, drag.handle, delta, rotation, keepAspect))
+          const next = resizeBounds(start, drag.handle, delta, rotation, keepAspect)
+          if (element?.type === "text") {
+            // Resizing text fixes its width and wraps the lines to it; the height
+            // follows the lines, growing away from the edge that isn't dragged
+            const textStyle = { ...element.textStyle, wrap: true }
+            const fitted = fitTextBox({ ...element, ...next, textStyle })
+            const y = drag.handle.includes("n") ? next.y + next.height - fitted.height : next.y
+            updateElement(id, { ...placeInRotatedFrame(next, rotation, { ...fitted, y }), textStyle })
+          } else {
+            updateElement(id, next)
+          }
           break
         }
 

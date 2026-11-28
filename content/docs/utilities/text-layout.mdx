@@ -1,0 +1,45 @@
+---
+title: Text layout
+description: Wrap canvas text and fit its box, the same way in the renderer, the editor and export.
+---
+
+## Install
+
+```bash
+npx shadcn@latest add https://substrate.georgedrury.co.uk/r/text-layout
+```
+
+`DesignCanvas`, the renderer and canvas export already use it.
+
+## Auto width and wrapping
+
+A text element has two widths, set by `textStyle.wrap`:
+
+- **Auto** (the default): the box grows to fit its longest line. Lines break only where you press Enter.
+- **Wrap**: the box keeps its width and lines wrap at spaces to fit it, like CSS `white-space: pre-wrap`. A word wider than the box breaks between letters.
+
+Either way the box is as tall as its lines. Resizing a text box on the canvas turns wrapping on. `wrap` is optional, so documents saved before it existed load as auto width.
+
+## Usage
+
+```ts
+import { fitTextBox, textLines } from "@/lib/substrate/text"
+import { placeInRotatedFrame } from "@/lib/substrate/math"
+
+textLines(el) // ["The quick brown fox", "jumps over the lazy dog"]
+
+// Refit a text element after changing its font outside the editor
+const next = { ...el, textStyle: { ...el.textStyle, fontSize: 24 } }
+updateElement(el.id, {
+	...placeInRotatedFrame(el, el.rotation, fitTextBox(next)),
+	textStyle: next.textStyle,
+})
+```
+
+| Function | Returns |
+| --- | --- |
+| `textLines(el, content?, measure?)` | The lines as drawn: split at newlines, and wrapped to `el.width` when `wrap` is on |
+| `fitTextBox(el, content?, { exact? })` | The box the text needs, in the element's unrotated frame. Auto-width text grows to the left as well when centred or right-aligned; `exact` shrinks it to the longest line |
+| `wrapText(content, maxWidth, measure)` | The line breaker on its own, for any measure function |
+| `measureFor(style)` | Measures strings in a text style's font. Without a document, it estimates 0.55 of the font size per character |
+| `textFont(style)` | The CSS font shorthand for a text style |

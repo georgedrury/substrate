@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 import { useDocumentStore } from "@/stores/substrate/document-store"
 import { placeInRotatedFrame, worldToScreen } from "@/lib/substrate/math"
+import { fitTextBox, textFont } from "@/lib/substrate/text"
 import type { Camera, TextElement } from "@/lib/substrate/types"
 
 // The renderer's colour for text without a fill
@@ -13,10 +14,10 @@ let measuring: CanvasRenderingContext2D | null = null
 /**
  * The font measurements needed to line a textarea up with the canvas text, in
  * world units: where the canvas puts the baseline below a line's top (it draws
- * from the top of the em box), the font's ascent and descent (which CSS
- * centres in each line), and the widest line.
+ * from the top of the em box), and the font's ascent and descent (which CSS
+ * centres in each line).
  */
-function measure(font: string, lines: string[]) {
+function measure(font: string) {
 	measuring ??= document.createElement("canvas").getContext("2d")
 	if (!measuring) return null
 	measuring.font = font
@@ -25,32 +26,14 @@ function measure(font: string, lines: string[]) {
 	const baseline = -measuring.measureText("").alphabeticBaseline
 	measuring.textBaseline = "alphabetic"
 	const sample = measuring.measureText("Hg")
-	const widest = Math.max(0, ...lines.map((line) => measuring?.measureText(line).width ?? 0))
-	return { baseline, ascent: sample.fontBoundingBoxAscent, descent: sample.fontBoundingBoxDescent, widest }
-}
-
-/**
- * The box a text element needs for `content`: as tall as its lines, and at
- * least as wide as the widest. Centred and right-aligned text grow to the left
- * as well, so the words stay where they are. In the element's own unrotated
- * coordinates; see placeInRotatedFrame.
- */
-function fitText(el: TextElement, content: string) {
-	const { fontSize, fontFamily, fontWeight, lineHeight, textAlign } = el.textStyle
-	const lines = content.split("\n")
-	const metrics = measure(`${fontWeight} ${fontSize}px ${fontFamily}`, lines)
-	const width = Math.max(el.width, Math.ceil(metrics?.widest ?? 0))
-	const grow = width - el.width
-	const x = textAlign === "center" ? el.x - grow / 2 : textAlign === "right" ? el.x - grow : el.x
-	const height = lines.length * fontSize * lineHeight
-	return { box: { x, y: el.y, width, height }, metrics }
+	return { baseline, ascent: sample.fontBoundingBoxAscent, descent: sample.fontBoundingBoxDescent }
 }
 
 /**
  * Edits the text element in the store's `editingTextId` in place, with a
  * textarea over the canvas that matches its font, zoom and rotation. Escape,
  * ⌘Enter or clicking away commits as one undo step and fits the box to the
- * text; committing it empty deletes the element. Mounted by DesignCanvas.
+ * text (keeping its width if it wraps); committing it empty deletes the element. Mounted by DesignCanvas.
  */
 export function CanvasTextEditor() {
 	const id = useDocumentStore((s) => s.editingTextId)
@@ -79,7 +62,7 @@ function TextEditorField({ element, camera }: { element: TextElement; camera: Ca
 			pushSnapshot()
 			deleteElements([element.id])
 		} else if (value !== element.textStyle.content) {
-			const { box } = fitText(element, value)
+			const box = fitTextBox(element, value)
 			pushSnapshot()
 			updateElement(element.id, {
 				...placeInRotatedFrame(element, element.rotation, box),
@@ -89,8 +72,9 @@ function TextEditorField({ element, camera }: { element: TextElement; camera: Ca
 		setEditingText(null)
 	}
 
-	const { fontSize, fontFamily, fontWeight, lineHeight, textAlign } = element.textStyle
-	const { box, metrics } = fitText(element, value)
+	const { fontSize, fontFamily, fontWeight, lineHeight, textAlign, wrap } = element.textStyle
+	const box = fitTextBox(element, value)
+	const metrics = measure(textFont(element.textStyle))
 	const lineBox = fontSize * lineHeight
 	// CSS puts a line's baseline half the leading plus the ascent below its top;
 	// move the textarea so that lands where the canvas draws the baseline
@@ -110,7 +94,7 @@ function TextEditorField({ element, camera }: { element: TextElement; camera: Ca
 			data-slot="canvas-text-editor"
 			aria-label="Edit text"
 			value={value}
-			wrap="off"
+			wrap={wrap ? "soft" : "off"}
 			spellCheck={false}
 			onChange={(e) => setValue(e.target.value)}
 			onBlur={commit}
@@ -129,7 +113,9 @@ function TextEditorField({ element, camera }: { element: TextElement; camera: Ca
 				font: `${fontWeight} ${fontSize * zoom}px ${fontFamily}`,
 				lineHeight: `${lineBox * zoom}px`,
 				textAlign,
-				whiteSpace: "pre",
+				// Wrapping matches wrapText: at spaces, and between letters for a word wider than the box
+				whiteSpace: wrap ? "pre-wrap" : "pre",
+				overflowWrap: wrap ? "break-word" : undefined,
 				color: colour,
 				caretColor: colour,
 				opacity: element.opacity * (element.fill?.opacity ?? 1),

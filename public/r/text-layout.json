@@ -1,0 +1,30 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "text-layout",
+  "title": "Text layout",
+  "author": "George Drury <info@georgedrury.co.uk>",
+  "description": "Line layout for canvas text elements — wrapText, textLines and fitTextBox, shared by the renderer, the text editor and export.",
+  "registryDependencies": [
+    "https://substrate.georgedrury.co.uk/r/types"
+  ],
+  "files": [
+    {
+      "path": "registry/substrate/lib/text.ts",
+      "content": "/**\n * Line layout for text elements, shared by the renderer, the text editor and\n * export so all three break lines in the same places.\n *\n * ```ts\n * const lines = textLines(el)          // the lines as drawn, wrapped if textStyle.wrap\n * const box = fitTextBox(el, content)  // the box the text needs, in the element's own frame\n * ```\n *\n * A text element either grows to fit its longest line (the default) or, with\n * `textStyle.wrap`, keeps its width and breaks lines at spaces to fit it, as\n * CSS `white-space: pre-wrap` does. Either way its height follows its lines.\n */\n\nimport type { Bounds, TextElement, TextStyle } from \"@/lib/substrate/types\"\n\n/** Measures the width of a string in the current font */\nexport type MeasureText = (text: string) => number\n\n/** The CSS font shorthand for a text style */\nexport function textFont(style: TextStyle): string {\n\treturn `${style.fontWeight} ${style.fontSize}px ${style.fontFamily}`\n}\n\n/**\n * Breaks `content` into lines no wider than `maxWidth`. Explicit newlines\n * always break. A line breaks after the last space that fits; the spaces at a\n * break are dropped, as they hang off the end in CSS. A word wider than the\n * whole line breaks between letters. Leading spaces on a paragraph are kept.\n */\nexport function wrapText(content: string, maxWidth: number, measure: MeasureText): string[] {\n\tconst lines: string[] = []\n\tfor (const paragraph of content.split(\"\\n\")) {\n\t\tif (measure(paragraph) <= maxWidth) {\n\t\t\tlines.push(paragraph)\n\t\t\tcontinue\n\t\t}\n\t\tlet line = \"\"\n\t\t// Words and the runs of spaces between them, in order\n\t\tfor (const token of paragraph.split(/(\\s+)/)) {\n\t\t\tif (token === \"\") continue\n\t\t\t// Spaces always fit, since they hang off the end of the line\n\t\t\tconst candidate = line + token\n\t\t\tif (measure(candidate.trimEnd()) <= maxWidth) {\n\t\t\t\tline = candidate\n\t\t\t\tcontinue\n\t\t\t}\n\t\t\tif (line.trim() !== \"\") lines.push(line.trimEnd())\n\t\t\tline = \"\"\n\t\t\t// A word too wide for any line breaks between letters\n\t\t\tfor (const char of token) {\n\t\t\t\tif (line !== \"\" && measure(line + char) > maxWidth) {\n\t\t\t\t\tlines.push(line)\n\t\t\t\t\tline = \"\"\n\t\t\t\t}\n\t\t\t\tline += char\n\t\t\t}\n\t\t}\n\t\tlines.push(line.trimEnd())\n\t}\n\treturn lines\n}\n\nlet measuringContext: CanvasRenderingContext2D | null = null\n\n/**\n * A measure for `style`'s font. Uses a canvas when a document is available;\n * otherwise estimates 0.55 of the font size per character, which is close for\n * most proportional fonts.\n */\nexport function measureFor(style: TextStyle): MeasureText {\n\tif (typeof document !== \"undefined\") {\n\t\tmeasuringContext ??= document.createElement(\"canvas\").getContext(\"2d\")\n\t\tconst ctx = measuringContext\n\t\tif (ctx) {\n\t\t\tconst font = textFont(style)\n\t\t\treturn (text) => {\n\t\t\t\tctx.font = font\n\t\t\t\treturn ctx.measureText(text).width\n\t\t\t}\n\t\t}\n\t}\n\treturn (text) => text.length * style.fontSize * 0.55\n}\n\n/**\n * The lines of a text element as drawn: its content split at newlines, and\n * wrapped to its width when `textStyle.wrap` is on. Pass `measure` to reuse a\n * context that already has the font set.\n */\nexport function textLines(\n\tel: Pick<TextElement, \"width\" | \"textStyle\">,\n\tcontent: string = el.textStyle.content,\n\tmeasure: MeasureText = measureFor(el.textStyle)\n): string[] {\n\tif (!el.textStyle.wrap) return content.split(\"\\n\")\n\treturn wrapText(content, el.width, measure)\n}\n\n/**\n * The box a text element needs for `content`, in its own unrotated frame (use\n * placeInRotatedFrame to place it when rotated). Always as tall as its lines.\n * Wrapping text keeps its width. Otherwise the box is at least as wide as the\n * widest line, or exactly as wide with `exact`; centred and right-aligned text\n * grow to the left as well, so the words stay where they are.\n */\nexport function fitTextBox(\n\tel: TextElement,\n\tcontent: string = el.textStyle.content,\n\t{ exact = false }: { exact?: boolean } = {}\n): Bounds {\n\tconst { fontSize, lineHeight, textAlign, wrap } = el.textStyle\n\tconst measure = measureFor(el.textStyle)\n\tconst lines = textLines(el, content, measure)\n\tconst height = lines.length * fontSize * lineHeight\n\tif (wrap) return { x: el.x, y: el.y, width: el.width, height }\n\n\tconst widest = Math.ceil(Math.max(0, ...lines.map(measure)))\n\tconst width = exact ? Math.max(1, widest) : Math.max(el.width, widest)\n\tconst grow = width - el.width\n\tconst x = textAlign === \"center\" ? el.x - grow / 2 : textAlign === \"right\" ? el.x - grow : el.x\n\treturn { x, y: el.y, width, height }\n}\n",
+      "type": "registry:lib",
+      "target": "lib/substrate/text.ts"
+    }
+  ],
+  "meta": {
+    "lineage": [
+      {
+        "name": "Substrate"
+      }
+    ]
+  },
+  "categories": [
+    "substrate",
+    "lib"
+  ],
+  "type": "registry:lib"
+}

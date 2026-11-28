@@ -2,6 +2,7 @@
 	"pages": [
 		"keyboard-shortcuts",
 		"snap",
+		"text-layout",
 		"bounding-box",
 		"canvas-export",
 		"groups",

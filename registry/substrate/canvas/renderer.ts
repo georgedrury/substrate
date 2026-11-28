@@ -12,6 +12,7 @@ import type {
 } from "@/lib/substrate/types"
 import { HANDLES, HANDLE_SIZE, handleLocalPosition } from "@/lib/substrate/math"
 import type { SnapLine } from "@/lib/substrate/snap"
+import { textFont, textLines } from "@/lib/substrate/text"
 
 // ── Grid ──
 
@@ -122,7 +123,7 @@ function renderEllipse(ctx: CanvasRenderingContext2D, el: EllipseElement) {
 
 function renderText(ctx: CanvasRenderingContext2D, el: TextElement) {
 	const { textStyle } = el
-	ctx.font = `${textStyle.fontWeight} ${textStyle.fontSize}px ${textStyle.fontFamily}`
+	ctx.font = textFont(textStyle)
 	ctx.textAlign = textStyle.textAlign
 	ctx.textBaseline = "top"
 
@@ -133,7 +134,7 @@ function renderText(ctx: CanvasRenderingContext2D, el: TextElement) {
 	}
 
 	const lineHeight = textStyle.fontSize * textStyle.lineHeight
-	const lines = textStyle.content.split("\n")
+	const lines = textLines(el, textStyle.content, (text) => ctx.measureText(text).width)
 
 	let textX = el.x
 	if (textStyle.textAlign === "center") textX = el.x + el.width / 2

@@ -142,6 +142,23 @@ Pure helpers for nested groups. Groups hold element or group ids; the selection 
 
 ---
 
+### text
+
+`registry/substrate/lib/text.ts`
+
+Line layout for text elements, shared by the renderer, the text editor and export. A text element grows to fit its longest line unless `textStyle.wrap` is on; then it keeps its width and wraps at spaces, breaking a word between letters only when it is wider than the box. Either way its height is its line count times `fontSize * lineHeight`.
+
+| Function | Purpose |
+| --- | --- |
+| `textLines(el, content?, measure?)` | The lines as drawn: split at newlines, and wrapped to `el.width` when `wrap` is on |
+| `fitTextBox(el, content?, { exact? })` | The box the text needs, in the element's unrotated frame; place it with `placeInRotatedFrame` when rotated. `exact` shrinks an auto-width box to its longest line |
+| `wrapText(content, maxWidth, measure)` | The pure line breaker, for any measure function |
+| `measureFor(style)` / `textFont(style)` | A measure for a text style's font (estimated without a document), and its CSS font shorthand |
+
+After changing a text element's content or font outside the editor, refit it: `updateElement(id, { ...placeInRotatedFrame(el, el.rotation, fitTextBox(next)), textStyle })`.
+
+---
+
 ### boundingBox
 
 `registry/substrate/lib/bounding-box.ts`

@@ -33,6 +33,11 @@ export interface TextStyle {
   fontWeight: number
   textAlign: "left" | "center" | "right"
   lineHeight: number
+  /**
+   * Keep the box's width and wrap lines to fit it. Off (the default), the box
+   * grows to fit its longest line. Resizing a text box turns this on.
+   */
+  wrap?: boolean
 }
 
 export interface BaseElement {

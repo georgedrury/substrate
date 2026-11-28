@@ -12,6 +12,8 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { useDocumentStore } from "@/registry/substrate/stores/document-store"
 import { Pane, PaneLabel } from "@/registry/substrate/components/pane"
 import { Action, ActionLabel, ActionControls } from "@/registry/substrate/components/action"
+import { placeInRotatedFrame } from "@/registry/substrate/lib/math"
+import { fitTextBox } from "@/registry/substrate/lib/text"
 import type { TextElement, TextStyle } from "@/registry/substrate/types"
 import { RiAlignCenter, RiAlignLeft, RiAlignRight } from "@remixicon/react"
 
@@ -43,9 +45,16 @@ export function TextPane() {
 	const textEl = element as TextElement
 	const { textStyle } = textEl
 
+	// The box follows the text: its height always, and its width unless it wraps.
+	// Turning wrapping off shrinks the box to the longest line.
 	const updateTextStyle = (changes: Partial<TextStyle>) => {
+		const next = { ...textEl, textStyle: { ...textStyle, ...changes } }
+		const box = fitTextBox(next, undefined, { exact: changes.wrap === false })
 		pushSnapshot()
-		updateElement(textEl.id, { textStyle: { ...textStyle, ...changes } })
+		updateElement(textEl.id, {
+			...placeInRotatedFrame(textEl, textEl.rotation, box),
+			textStyle: next.textStyle,
+		})
 	}
 
 	return (
@@ -141,6 +150,28 @@ export function TextPane() {
 				</Action>
 
 				<Action>
+					<ActionLabel>Width</ActionLabel>
+					<ActionControls>
+						<ToggleGroup
+							type="single"
+							value={textStyle.wrap ? "fixed" : "auto"}
+							onValueChange={(v) => {
+								if (v) updateTextStyle({ wrap: v === "fixed" })
+							}}
+							spacing={0}
+							className="h-7"
+						>
+							<ToggleGroupItem value="auto" className="h-7 px-2 text-xs" title="Grow to fit the longest line">
+								Auto
+							</ToggleGroupItem>
+							<ToggleGroupItem value="fixed" className="h-7 px-2 text-xs" title="Keep the width and wrap lines to it">
+								Fixed
+							</ToggleGroupItem>
+						</ToggleGroup>
+					</ActionControls>
+				</Action>
+
+				<Action>
 					<ActionLabel>Align</ActionLabel>
 					<ActionControls>
 						<ToggleGroup
@@ -153,13 +184,13 @@ export function TextPane() {
 							spacing={0}
 							className="h-7"
 						>
-							<ToggleGroupItem value="left" className="h-7">
+							<ToggleGroupItem value="left" className="h-7" aria-label="Align left">
 								<RiAlignLeft />
 							</ToggleGroupItem>
-							<ToggleGroupItem value="center" className="h-7">
+							<ToggleGroupItem value="center" className="h-7" aria-label="Align centre">
 								<RiAlignCenter />
 							</ToggleGroupItem>
-							<ToggleGroupItem value="right" className="h-7">
+							<ToggleGroupItem value="right" className="h-7" aria-label="Align right">
 								<RiAlignRight />
 							</ToggleGroupItem>
 						</ToggleGroup>

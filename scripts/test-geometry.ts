@@ -37,6 +37,7 @@ import {
 } from "../registry/substrate/lib/groups"
 import type { HandlePosition } from "../registry/substrate/types"
 import { createPixels, floodFill, lineCells, setPixels, usedColours } from "../registry/substrate/lib/pixel"
+import { fitTextBox, textLines, wrapText } from "../registry/substrate/lib/text"
 
 const OPPOSITE: Record<HandlePosition, HandlePosition> = {
 	nw: "se", n: "s", ne: "sw", e: "w", se: "nw", s: "n", sw: "ne", w: "e",
@@ -386,6 +387,48 @@ for (let i = 0; i < 500; i++) {
 	expect(setPixels(image, size, size, [{ x: 9, y: 9 }], "#fff") === image, "painting outside the image changes nothing")
 	expect(image.every((cell, index) => cell === (ring.some((r) => r.y * size + r.x === index) ? wall : null)), "helpers don't change the array they are given")
 	expect(JSON.stringify(usedColours(outside)) === JSON.stringify(["#0f0", wall]), "usedColours orders by count")
+}
+
+// Wrapping text: one unit per character, so widths are character counts
+{
+	const measure = (text: string) => text.length
+	const wrap = (content: string, width: number) => JSON.stringify(wrapText(content, width, measure))
+	expect(wrap("hello world", 20) === '["hello world"]', "a line that fits isn't wrapped")
+	expect(wrap("hello world", 8) === '["hello","world"]', "a line breaks at the space, which is dropped")
+	expect(wrap("one two three four", 9) === '["one two","three","four"]', "several breaks keep as many words per line as fit")
+	expect(wrap("a b", 1) === '["a","b"]', "a word exactly as wide as the line fits")
+	expect(wrap("abcdefghij", 4) === '["abcd","efgh","ij"]', "a word wider than the line breaks between letters")
+	expect(wrap("hi abcdefghij", 4) === '["hi","abcd","efgh","ij"]', "a long word after a short one starts its own line")
+	expect(wrap("first\n\nsecond line", 7) === '["first","","second","line"]', "newlines always break and empty lines stay")
+	expect(wrap("  indented text", 10) === '["  indented","text"]', "leading spaces on a paragraph are kept")
+	expect(wrap("ab   cd", 3) === '["ab","cd"]', "a run of spaces at a break is dropped")
+	expect(wrap("abc", 0) === '["a","b","c"]', "a zero-width box still makes progress, a letter per line")
+	for (let i = 0; i < 300; i++) {
+		const words = Array.from({ length: Math.floor(random(1, 12)) }, () => "x".repeat(Math.floor(random(1, 9))))
+		const width = Math.floor(random(1, 20))
+		const lines = wrapText(words.join(" "), width, measure)
+		expect(lines.every((line) => line.length <= width), `wrapped lines fit ${width}: ${JSON.stringify(lines)}`)
+		expect(lines.join("").replace(/ /g, "") === words.join(""), `wrapping keeps every letter in order: ${JSON.stringify(lines)}`)
+	}
+}
+
+// Text boxes: auto width grows to the longest line, wrapping keeps its width
+{
+	// No document here, so text is measured at 0.55 of the font size per character
+	const text = createText({ x: 100, y: 50, width: 40, height: 20 })
+	text.textStyle = { ...text.textStyle, content: "aaaa bbbb cccc", fontSize: 10, lineHeight: 1.5 }
+	const auto = fitTextBox(text)
+	expect(auto.width === Math.ceil(14 * 5.5) && auto.height === 15 && auto.x === 100, "auto-width text grows to its line")
+	const centred = fitTextBox({ ...text, textStyle: { ...text.textStyle, textAlign: "center" } })
+	expect(Math.abs(centred.x + centred.width / 2 - 120) < 1e-9, "centred text grows about its middle")
+	const wide = { ...text, width: 500 }
+	expect(fitTextBox(wide).width === 500 && fitTextBox(wide, undefined, { exact: true }).width === Math.ceil(14 * 5.5), "exact shrinks auto-width text to its line")
+	const wrapping = { ...text, textStyle: { ...text.textStyle, wrap: true } }
+	expect(JSON.stringify(textLines(wrapping)) === '["aaaa","bbbb","cccc"]', "wrapping text breaks to its width")
+	const box = fitTextBox(wrapping)
+	expect(box.width === 40 && box.height === 45 && box.x === 100 && box.y === 50, "wrapping text keeps its width and grows down")
+	expect(JSON.stringify(textLines(text)) === '["aaaa bbbb cccc"]', "text without wrap is one line per paragraph")
+	expect((elementToSvg(wrapping).match(/<tspan/g) ?? []).length === 3, "SVG export draws wrapped text as its wrapped lines")
 }
 
 if (failures.length > 0) {
