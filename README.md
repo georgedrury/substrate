@@ -57,7 +57,7 @@ npm run test:scaffold -- animation blank
 
 `test:scaffold` scaffolds every surface with a real install, builds each project, and loads it in a headless browser, failing on any runtime error. It also runs `substrate-kit init` on bare Vite and Next projects, installs every registry item into one project to typecheck them together, and checks that `substrate-kit add` works with no terminal attached.
 
-Each starter also gets axe accessibility checks (serious and critical findings fail) and a screenshot comparison against `tests/visual`, in light and dark, along with a few interaction states such as a selected shape and an open colour picker. After a deliberate visual change, rebuild the registry and scaffolder, run `npm run test:visual:update`, and look at the new images before committing them. Baselines are recorded on macOS.
+Each starter also gets axe accessibility checks (serious and critical findings fail) and a screenshot comparison against `tests/visual`, in light and dark, along with a few interaction states such as a selected shape and an open colour picker. After a deliberate visual change, rebuild the registry and scaffolder, run `npm run test:visual:update`, and look at the new images before committing them. Baselines are recorded on macOS, and a macOS update can change how text is antialiased: if every starter fails by a few hundred pixels and the diffs show only the edges of letters, re-record them.
 
 `npm run test:unit` covers the bugs we actually hit (undo view state, drag reorder); `npm run test:geometry` covers resize and rotation maths.
 
